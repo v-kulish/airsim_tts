@@ -21,6 +21,11 @@ When a test fails after an **intended** change to the sound, the plans or the tr
   human-voice audio (`voice-*.f32`, `beatbox-bar.f32`), the plans in `planning.json` (utterances,
   durations, phrases, songs, live notes, beat sounds, the beat player), `geometry.json`, and the
   human airway's cases in `analysis.json`. They are snapshots of this engine now.
+- **English speech has three snapshots of this fork's own**, at the end of `utterances` in
+  `planning.json` (the cases named `english speech: …` and the one that plans the same segments
+  without the flag). The TypeScript fixtures never set `english_speech`, so the sound of English
+  speech (contextual aspiration, weak-vowel timing, the dark /l/) was unguarded until they were
+  added and blessed once, on 2026-12-09, for that reason.
 - **The rest** still records the TypeScript engine's behaviour: the beat notation, the phonetics
   text, the creatures, and the analysis code's own cases (networks, FFT, LPC, YIN, Nelder–Mead).
   Either update the expectation the change affects, or remove the case and add a behavioural test
