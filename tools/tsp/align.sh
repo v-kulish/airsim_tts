@@ -15,6 +15,6 @@ mfa="$cache/env/bin/mfa"
 py="$cache/env/bin/python"
 rm -rf "$tsp/mfa/corpus"
 "$py" -I "$here/align.py" prepare "$tsp" "$tsp/mfa/corpus"
-"$mfa" align -q --clean -c "$here/mfa.yaml" -j "$(nproc)" --output_format json \
+"$mfa" align -q --clean -c "$here/mfa.yaml" -j "$(nproc 2>/dev/null || sysctl -n hw.ncpu)" --output_format json \
   "$tsp/mfa/corpus" english_us_arpa english_us_arpa "$tsp/mfa/aligned"
 "$py" -I "$here/align.py" collect "$tsp/mfa/aligned"
