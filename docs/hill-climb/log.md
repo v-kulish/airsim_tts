@@ -3010,3 +3010,39 @@ F1 351 and 415 Hz. The synth read 1064 and 1158 Hz there, the largest formant co
   (experiment 2 and this one).
 
 Still open: /æ/, /ɑ/, /ɔ/; `duration j` and `duration θ`; the child's /u/.
+
+## Phase 1, experiment 4: the velum opens early in the vowel before an English coda nasal (airsim_tts, 2026-12-09, kept pending the owner's ear and one scored term)
+
+The fork's English target is Canadian English, the accent of the TSP speakers; Beddor et al. 2013 describe the American English the speakers share.
+Before this, the velum opened for the last 20 ms of a vowel: in /bɛnt/ the port read 0.00 cm² at 10, 30, 50 and 70 % of the vowel and 0.31 cm² at 90 %.
+
+- **Source** (read directly, `out/papers/beddor2013/`, not committed): Beddor, McGowan, Boland, Coetzee & Brasher 2013 (J. Acoust. Soc.
+  Am. 133, 1-17). Vowels in American English "are typically produced with some degree of velum lowering when followed by a nasal consonant",
+  "especially extensive when the vowel and nasal are tautosyllabic" (Krakow 1999), and for many speakers extend "throughout the
+  entire vowel" (Cohn 1990, Beddor 2009). Their stimuli, cut from a Michigan man's natural CVNC tokens, have nasalization over 80 % of the vowel in
+  the early condition (Table I: 101 of 128 ms before /nt/, 137 of 173 ms before /nd/) and 40 % in the late one (51 of 130, 75 of 175 ms). It is a perception study:
+  these are two points, not a production distribution, and no velum measure of the TSP speakers exists.
+- **The change.** `plan_timed`, English speech, a nasal that does not precede a vowel (a coda) after a vowel: a second velum gesture over the
+  last 60 % of the vowel, at the nasal vowel's port (0.3 cm²), ramping in over half of it; the nasal's own gesture is as it was. `NASAL_ANTICIPATION` =
+  0.6, between their two conditions: **an assumption**, named in the code, for Phase 5's `TimingProfile`. A nasal before a vowel, another language and sung
+  English keep the 20 ms (`tests/english_nasal.rs`).
+- **Probe, the evidence** (velum port, cm², at 10 30 50 70 90 % of the vowel): /bɛnt/ and /bɛnd/ 0.00 0.00 0.00 0.00 0.31 → 0.00 0.03 0.25 0.30 0.35;
+  /bɪŋk/ 0.00 0.00 0.00 0.00 0.32 → 0.00 0.01 0.24 0.30 0.35; /læmp/ 0.00 0.00 0.00 0.00 0.22 → 0.00 0.12 0.29 0.30 0.34; /bɛd/ stays shut and /bɛni/ (the
+  nasal begins a syllable) as it was. The port opens from about 85 % of the vowel to about 35 %: more than halfway to the 80 % of their early condition (their late one is 40 %).
+
+| judge (the /u/ run → this) | before | after |
+|---|---|---|
+| speakers, training (male / female) | 0.498 (0.288 / 0.709) | 0.486 (0.274 / 0.697) |
+| speakers, held-out (read after deciding) | 0.524 | 0.503 |
+| `level m`, male / female (the murmur against the vowels) | 0.31 / 1.49 | 0.18 / 0.98 |
+| `level n`, male / female | 0.52 / 0.49 | 0.46 / 0.28 |
+| scored terms that break | | female `duration ŋ` 1.39 → 1.94 (aligned ŋ 1.18 → 1.24, the speakers' 0.94) |
+| Whisper, training | 29.14 % | 28.48 % (NO CLEAR CHANGE against the original's 26.82: +1.66, limit +3) |
+
+- **The break.** An aligned duration again, on a term that was already 1.39: a nasalized vowel looks like a nasal to the aligner, so /ŋ/ takes more of it.
+  The speakers' vowels are nasalized too and aligned the same way, so I read it as the mark of the change, not a fault, but I have not separated it.
+- **Tests.** `tests/english_nasal.rs` (the velum starts 55-65 % of the vowel before the nasal, not before the vowel; the old 20 ms for an onset nasal, another language
+  and sung English), `chimera-cli/tests/probe.rs` (the port at the middle of /ɛ/ before /nt/ is over 0.15 cm², shut at its start and before /d/).
+- **The owner's ear.** Pending.
+
+Still open: a nasal before a vowel keeps its 20 ms (the vowel before it is nasalized too in running speech, less); a velum measure of the speakers; the port area (out of scope).

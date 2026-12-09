@@ -212,6 +212,16 @@ fn set_names_what_it_cannot_do() {
     }
 }
 
+/// The velum opens early in the vowel before an English coda nasal (phase 1): by its middle the port is
+/// open, where it used to open in the last fifth. Before /d/ it stays shut. (Beddor et al. 2013.)
+#[test]
+fn the_velum_is_open_in_the_middle_of_a_vowel_before_a_coda_nasal() {
+    let port = |ipa: &str, seg: &str, at: &str| f(&probe(&[ipa, "--seg", seg, "--at", at])["probes"][0]["velumPortCm2"]);
+    assert!(port("ˈbɛnt", "ɛ", "0.5") > 0.15, "/ɛ/ before /nt/ at its middle: {} cm2 (0 before)", port("ˈbɛnt", "ɛ", "0.5"));
+    assert!(port("ˈbɛnt", "ɛ", "0.1") < 0.05, "and shut at its start");
+    assert!(port("ˈbɛd", "ɛ", "0.5") < 0.01, "not before /d/");
+}
+
 /// English /u/ is the Canadian one (phase 1): fronted, to the TSP speakers' F2 (men 1555 Hz in running
 /// speech; the steady target is 1468). Before (ea1e935): 1040 Hz steady.
 #[test]

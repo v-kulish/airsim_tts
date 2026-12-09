@@ -423,6 +423,17 @@ fn trill_open(closed: &ArticPatch) -> ArticPatch {
 
 /// velum port area (cm²) of a nasalized vowel, and the ramps of its lowering and raising (s)
 const NASAL_VOWEL_PORT: f64 = 0.3;
+/// How much of the vowel before an English coda nasal the velum is open for (the share of its span), at
+/// `NASAL_VOWEL_PORT`: American English vowels are "typically produced with some degree of velum
+/// lowering when followed by a nasal consonant", "especially extensive when the vowel and nasal are
+/// tautosyllabic", for many speakers "throughout the entire vowel" (Beddor et al. 2013, J. Acoust.
+/// Soc. Am. 133, citing Krakow 1999, Cohn 1990, Beddor 2009). The speaker whose tokens made their
+/// stimuli had nasalization over 80 % of the vowel in the early condition (101 of 128 ms before /nt/,
+/// 137 of 173 ms before /nd/, Table I) and 40 % in the late one. 0.6, the middle, is an assumption: they
+/// give two points, not a distribution, and no velum measure of the TSP speakers exists. Before this the
+/// velum opened for the last 20 ms of the vowel (0.31 cm² at 90 % of it, none at 70 %). A language and a
+/// dialect will set it (Phase 5's `TimingProfile`).
+const NASAL_ANTICIPATION: f64 = 0.6;
 const NASAL_VOWEL_RAMP: f64 = 0.04;
 
 #[derive(Clone, Copy)]
@@ -666,6 +677,11 @@ pub fn plan_timed<'a>(input: impl Iterator<Item = TimedSegment<'a>>, o: &PlanOpt
             let before_voiced_stop = segs.get(i + 1).and_then(|n| n.def.as_ref()).is_some_and(|d| d.manner == Manner::Stop && d.voicing == Voicing::Voiced);
             let seal = if before_voiced_stop { t1 - 0.005 } else { t1 - 0.02 };
             gestures.push(Gesture::new(t0 - 0.02, seal, 0.05, 0.03, 4.0, one(ArticKey::Velum, 0.45)).label("velum"));
+            // an English coda nasal: the velum opens early in the vowel before it, to the nasal vowel's port
+            if english && !next_vowel && i > 0 && segs[i - 1].vowel.is_some() {
+                let lead = NASAL_ANTICIPATION * (times[i - 1].t1 - times[i - 1].t0);
+                gestures.push(Gesture::new(t0 - lead, t0, 0.5 * lead, 0.03, 4.0, one(ArticKey::Velum, NASAL_VOWEL_PORT)).label("velum"));
+            }
         }
         // phonation
         let k2 = 1.0; // abduction is body-scaled in the voice
