@@ -3064,8 +3064,7 @@ Whisper read /l/ for /ɹ/ after experiment 1 ("of a well" → "of the world"), w
   The pharynx at 2.4 cm above the glottis is 2.9 cm² and `root` hardly moves it (2.83 at -1, 3.38 at +1): no pharyngeal constriction, and not made here.
 - **The change.** `inventory.rs`, `ɹ`: TtY 9.35 → 9.6 (the constriction 1.1 → 0.47 cm²) and LipProt 0.5 → 1.0. F3 reads 1896 Hz in `əˈɹɑ`.
 - **Ruled out.** (1) Taking the tip alone to F3 1900 needs 0.26 cm² (TtY 9.71), the bottom of their range: the speakers' score fell 0.004 but male and female `level ɹ` broke (-1.75 → -4.08 dB
-  against the vowels, cost 0.00 → 0.78 / 0.83): the narrow constriction costs the sound 2.3 dB. (2) The 355 Hz F1 of the first sweep (TtY 9.9, 0.02 cm², nearly shut): out of range and unsourced. F1 here is 439 Hz; Espy-Wilson 1992's /ɹ/ F1 I have not read, and the speakers' report has none
-  for /ɹ/ (its `F1 ɝ` is unchanged, 0.00). (3) `root` alone: it moves F3 by 20-35 Hz and the pharynx not at all.
+  against the vowels, cost 0.00 → 0.78 / 0.83): the narrow constriction costs the sound 2.3 dB. (2) The 355 Hz F1 of the first sweep (TtY 9.9, 0.02 cm², nearly shut): out of range and unsourced. F1 here is 439 Hz, which has its source since 2026-12-10 (the addendum below). The speakers' report has no F1 for /ɹ/ (its `F1 ɝ` is unchanged, 0.00). (3) `root` alone: it moves F3 by 20-35 Hz and the pharynx not at all.
 
 | judge (the nasalisation run → this) | before | after |
 |---|---|---|
@@ -3086,7 +3085,15 @@ Whisper read /l/ for /ɹ/ after experiment 1 ("of a well" → "of the world"), w
 - **Tests.** `chimera-cli/tests/probe.rs`: F3 at or under 1900 Hz and under 600 Hz above F2 in `əˈɹɑ`, the palatal constriction within 0.25-0.7 cm².
 - **The owner's ear.** Pending.
 
-Still open: the sublingual space (F3's other cause, Phase 2) and the pharyngeal constriction; F1 against a source; whether the speakers' /ɹ/ level (-1.4) wants the constriction at 0.47.
+Still open: the sublingual space (F3's other cause, Phase 2) and the pharyngeal constriction; whether the speakers' /ɹ/ level (-1.4) wants the constriction at 0.47.
+
+- **Addendum, 2026-12-10: the F1 source.** The owner allowed two more PDFs (`out/papers/espy1992/`, `espy2000/`, not committed); read in full. Espy-Wilson, Boyce, Jackson, Narayanan & Alwan 2000
+  (J. Acoust. Soc. Am. 108, 343) give "the range of actual values reported in the literature (across sex, syllabic vs consonantal prosodic position, etc.)" for American English /ɹ/:
+  **F1 about 250-550 Hz, F2 900-1500 Hz, F3 1300-1950 Hz** (from Delattre & Freeman 1968, Lehiste 1962, Zawadzki & Kuehn 1980, Nolan 1983, Espy-Wilson 1992, Westbury et al. 1999). Ours, male
+  in `əˈɹɑ`: **439 / 1489 / 1896 Hz**: inside all three (F2 at the top of its range). The 355 Hz of the first sweep would also have been inside F1's, but its constriction (0.02 cm²) was not
+  in Alwan et al.'s, which is why it was refused. Their pattern is "an F1-F2 pattern similar to that of a canonical central, rounded vowel, together with a very low F3", with F3 approaching or merging with F2 (ours: 407 Hz apart).
+  Their MRI area functions, run through a tube model without the sublingual space, give F3 1884-2168 Hz: too high, "in the very high portion of the reported range", which is the paper's case for
+  the sublingual cavity (Phase 2's row). So F3 1896 Hz without it is the supralingual shape's own, and the sublingual cavity should be able to lower it further, which is the headroom Phase 2 starts from.
 
 ## Phase 1, experiment 6: two repairs from whole-voice set 4: the dark /l/ at its middle strength, and /oʊ/'s glide (airsim_tts, 2026-12-10, kept)
 
