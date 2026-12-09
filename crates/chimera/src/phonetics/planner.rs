@@ -51,6 +51,32 @@ const VOICED_FRICATIVE_OPENING: f64 = 0.09;
 /// this reads about their level (hill-climb log, experiment 24).
 const DH_OPENING: f64 = 0.035;
 
+/// English /l/ is dark in every position, in Canadian English too (Lehiste 1964, as summarised in
+/// Frontiers in Psychology 5:288: men's F2 about 1050 Hz in an onset, 755 Hz in a coda). The cause
+/// (Sproat & Fujimura 1993, x-ray microbeam): an English /l/ is two gestures, a tongue-tip contact
+/// and a tongue-dorsum retraction toward the velum, and in a coda the dorsal one comes first. A
+/// dorsal gesture of its own, on top of the tip's, is the same two gestures. `tb_x` and `tb_y` are
+/// the dorsum's place, calibrated so that `chimera probe` reads those F2 in /əˈlɑ/ and /əˈɑɫ/.
+/// `lead` is how long before the tip's span the dorsum starts moving: none in an onset, and in a
+/// coda enough to get there before the tip's contact. Sproat & Fujimura give the order, not a
+/// duration, so the coda's lead is a plain assumption (a tongue body's rise takes about 40 ms at
+/// `ARTIC_SPECS`' speed) that `an_english_coda_l_leads_with_its_dorsum` pins. English speech only:
+/// Russian and Turkish also say /ɫ/, and sung English keeps its /l/.
+struct DarkL {
+    tb_x: f64,
+    tb_y: f64,
+    lead: f64,
+}
+const DARK_L_ONSET: DarkL = DarkL { tb_x: 1.4, tb_y: 6.0, lead: 0.0 };
+const DARK_L_CODA: DarkL = DarkL { tb_x: 1.12, tb_y: 6.2, lead: 0.035 };
+/// the dorsal gesture's ramps (s), as a body-only consonant's
+const DARK_L_RAMP: f64 = 0.03;
+/// The dorsum is heavy: it leaves for the vowel late, so its gesture ends this much before the
+/// /l/'s span for the formants to be back at the vowel's by the span's end. Without it the aligned
+/// /l/ came out 14 ms longer in an onset and 8 ms in a coda (TSP, `duration l` 0.80 → 1.02). It is
+/// the release latency that `oral_gestures_into` already measured for the body-only consonants.
+const DARK_L_RELEASE: f64 = 0.034;
+
 const VOWEL_KEYS: [ArticKey; 9] = [ArticKey::TbX, ArticKey::TbY, ArticKey::Jaw, ArticKey::LipAp, ArticKey::LipProt, ArticKey::LipWidth, ArticKey::Root, ArticKey::Larynx, ArticKey::TtCurl];
 
 /// One calibrated vowel of `vowelTargets.generated.json`.
@@ -443,6 +469,7 @@ pub fn plan_utterance(input: &[Segment], o: &PlanOptions) -> Plan {
 pub fn plan_timed<'a>(input: impl Iterator<Item = TimedSegment<'a>>, o: &PlanOptions, gestures: &mut Vec<Gesture>, mut planned: Option<&mut Vec<PlannedSegment>>) -> Timing {
     let rate = o.rate.unwrap_or(1.0);
     let body = o.body;
+    let english = o.english_speech && o.sung != Some(true) && o.open_end != Some(true);
     // what this call adds, for the speaking rate's shortening below
     let first_gesture = gestures.len();
     // expand diphthongs into two vowel targets sharing the duration
@@ -582,6 +609,18 @@ pub fn plan_timed<'a>(input: impl Iterator<Item = TimedSegment<'a>>, o: &PlanOpt
                 if let Some(rel) = def.release.and_then(|r| phoneme(r, body)) {
                     oral_gestures_into(&rel, &rel.targets, js_max(t0, split - 0.015), t1, 1.4, def.ipa, gestures);
                 }
+            }
+            // English /l/ (onset) and /ɫ/ (coda): the tip's contact and the lateral channel as ever, and
+            // the dorsum's retraction as its own gesture (`DarkL`)
+            Manner::Lateral if english && (def.ipa == "l" || def.ipa == "ɫ") => {
+                let dark = if def.ipa == "ɫ" { &DARK_L_CODA } else { &DARK_L_ONSET };
+                let mut tip = def.targets;
+                tip.values[ArticKey::TbX.index()] = None;
+                tip.values[ArticKey::TbY.index()] = None;
+                add_oral(&tip, t0, t1, 1.3, def.ipa);
+                // starts with the tip's (the 8 ms an approximant's gesture leads its span by), earlier by `lead`
+                let a = t0 - 0.008 - dark.lead;
+                gestures.push(Gesture::new(a, js_max(a + 0.04, t1 - DARK_L_RELEASE), DARK_L_RAMP, DARK_L_RAMP, 40.0, one(ArticKey::TbX, dark.tb_x).with(ArticKey::TbY, dark.tb_y)).label(def.ipa));
             }
             Manner::Fricative | Manner::Approximant | Manner::Lateral => add_oral(&def.targets, t0, t1, 1.3, def.ipa),
             Manner::Glottal | Manner::Vowel => {}

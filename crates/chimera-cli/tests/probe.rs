@@ -189,3 +189,40 @@ fn the_inventory_sweep_measures_every_phone_in_both_frames() {
     let md = String::from_utf8(run(&["probe", "--inventory"]).stdout).unwrap();
     assert!(md.contains("### Vowels") && md.contains("### Consonants"), "{md}");
 }
+
+#[test]
+fn set_forces_a_target_on_the_picked_segment() {
+    let base = probe(&["əˈlɑ", "--seg", "l"]);
+    assert_eq!(base["set"].as_array().unwrap().len(), 0, "nothing forced, nothing echoed");
+    // an English /l/'s dorsum goes back to tbX 1.4 (phase 1): forced forward it is clear again
+    let clear = probe(&["əˈlɑ", "--seg", "l", "--set", "tbX=2.6"]);
+    assert_eq!(clear["set"][0], "tbX=2.6");
+    let (b, c) = (formants(&base["probes"][0]), formants(&clear["probes"][0]));
+    assert!(c[1] > b[1] + 300.0, "a tongue body forced forward raises /l/'s F2: {} → {} Hz", b[1], c[1]);
+    // the same what-if twice gives the same numbers
+    assert_eq!(clear, probe(&["əˈlɑ", "--seg", "l", "--set", "tbX=2.6"]));
+}
+
+#[test]
+fn set_names_what_it_cannot_do() {
+    for args in [vec!["əˈlɑ", "--seg", "l", "--set", "tongue=1"], vec!["əˈlɑ", "--seg", "l", "--set", "tbX"]] {
+        let out = run(&[&["probe"], &args[..]].concat());
+        assert!(!out.status.success(), "{args:?}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains("--set"), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+}
+
+/// English /l/ is dark in every position (phase 1): the male /l/'s F2 is within 15 % of Lehiste's
+/// 1050 Hz in an onset and under 900 Hz in a coda (about 755), whatever vowel it sits next to.
+/// Before (ea1e935): onset 1610 Hz, coda 1399 Hz.
+#[test]
+fn an_english_l_is_dark_in_every_vowel_context() {
+    for ipa in ["əˈlɑ", "əˈlæ", "ˈli", "ˈlu"] {
+        let f2 = formants(&one(ipa, "l"))[1];
+        assert!((892.0..=1208.0).contains(&f2), "onset /l/ in {ipa}: F2 {f2} Hz, wanted 1050 ± 15 %");
+    }
+    for ipa in ["əˈɑɫ", "ˈɪɫ", "ˈiɫ", "ˈuɫ"] {
+        let f2 = formants(&one(ipa, "ɫ"))[1];
+        assert!(f2 < 900.0, "coda ɫ in {ipa}: F2 {f2} Hz, wanted under 900");
+    }
+}

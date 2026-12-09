@@ -2848,3 +2848,62 @@ the nonsense words were can't tell to a listener who speaks English only.
 Still open: lead 10's front-teeth area (4–6 cm² at the teeth for a held /s/, where a 1–3 mm incisor gap
 gives well under 1 cm²) and lead 11's 15–25 dB too much above 10 kHz in every fricative. Before /u/ the
 recognizer still hears /s/ as /ʃ/ in [usu].
+
+## Phase 1, experiment 1: English /l/ is dark in every position (airsim_tts, 2026-12-09, kept pending the owner's ear)
+
+The fork's English target is Canadian English, the accent of the TSP speakers (README, docs/speech-comparison.md).
+The probe baseline (`docs/probe-baseline.md`, ea1e935) read the male /l/ at F2 1610 Hz in an onset and the
+coda ɫ at 1399 Hz: a clear /l/ everywhere, which is what a foreign /l/ sounds like in North American English.
+
+- **Hypothesis.** An English /l/ is two gestures, a tongue-tip contact and a tongue-dorsum retraction toward the
+  velum (Sproat & Fujimura 1993, x-ray microbeam), and in a coda the dorsal one comes first. The engine gave an
+  onset /l/ the tip alone, leaving the tongue body to the neighbouring vowel, so its F2 was the vowel's (the old coda ɫ had a body target, tbX 1.9 and tbY 6.8, and it only reached 1399 Hz). A dorsal
+  gesture of its own on /l/ should lower F2 to the literature's values: about 1050 Hz in an onset and 755 Hz in a
+  coda, men (Lehiste 1964, as summarised in Frontiers in Psychology 5:288).
+- **The change.** `plan_timed`, English speech only (`PlanOptions::english_speech`, not sung): an /l/ or /ɫ/ keeps
+  its tip and lateral-channel gesture and gets a second gesture on `tbX`/`tbY` (`DarkL`). Onset: tbX 1.4, tbY 6.0,
+  starting with the tip's. Coda: tbX 1.12, tbY 6.2, starting 35 ms before it. `tbX` is the lever, found with the new
+  `chimera probe --set` (tbX 1.2 → 1.6 moves F2 831 → 1145 Hz at tbY 6.0) and fitted to the two F2 values. Russian,
+  Turkish, Finnish and sung English keep their /l/ and /ɫ/ (`tests/english_l.rs`).
+- **The release.** The first version (the dorsum held to the end of the span) put the TSP judge's scored term
+  `duration l` out of range (male 0.00 → 0.71, verdict WORSE although the score fell): the aligned /l/ came out 14
+  ms longer in an onset and 8 ms in a coda, with the planned durations unchanged. The heavy dorsum leaves for the
+  vowel late, so the gesture now ends 34 ms before the span, the release latency `oral_gestures_into` already
+  measured for body-only consonants. Not a duration retuned to the judge.
+- **Ruled out.** The brief suggested tongue-root retraction too: in this airway `root` from −0.8 to 0.6 moves F2 by
+  10–20 Hz, so it is no lever and is not used. The coda's 35 ms lead is an assumption: Sproat & Fujimura give the
+  order (dorsal first in a coda, tip first or together in an onset), not a duration, and the sources I could reach
+  give none. It is about the time a tongue body at `ARTIC_SPECS`' speed needs to get there.
+
+| judge (best run, ea1e935 → this) | before | after |
+|---|---|---|
+| male onset /l/ F2, `əˈlɑ` (probe; target 1050 ± 15 %) | 1610 Hz | 1037 Hz (`ˈli` 1018, `ˈlu` 999, `əˈlæ` 1040) |
+| male coda ɫ F2, `əˈɑɫ` (probe; target under 900, 755) | 1399 Hz | 758 Hz (`ˈɪɫ` 790, `ˈiɫ` 798, `ˈuɫ` 730) |
+| female onset / coda F2 (not calibrated, scales with the body) | not measured | 1287 / 960 Hz |
+| speakers, training | 0.520 | 0.497 (BETTER; female 0.730 → 0.703, male 0.311 → 0.292) |
+| speakers, held-out (read after deciding) | 0.510 | 0.504 |
+| `spectrum l`, the diagnostic nearest the change, male / female | 1.10 / 0.57 | 0.87 / 0.39 |
+| `duration l`, scored, male / female | 0.00 / 0.00 | 0.39 / 0.00 (aligned /l/: onset 74 → 81 ms, coda 83 → 87 ms) |
+| Whisper, training | 26.82 % | 28.81 % (NO CLEAR CHANGE: +1.99, WORSE is past +3.0) |
+| Whisper, held-out (never decides) | 37.0 % | 33.67 % |
+| singer, training | 0.442 | 0.442 (NO CLEAR CHANGE) |
+| bench os=2, male, median of 3 interleaved runs | 21.8 % | 21.7 % (ratio 0.995; load 31–34) |
+
+- **Singer guards**, training songs, unchanged: 0 of 5793 notes off time, 0 dropped gestures, note MCD 8.433 dB,
+  envelope correlation 0.825, pitch error 5.22 cents. Sung English does not take the change.
+- **Tests.** `bun run test` 458 cargo + 131 bun pass, `bun run typecheck` clean. No golden failed, so none was
+  re-blessed: the goldens plan English without `english_speech`, so they never meet the change. It reaches the CLI's
+  `render text` and `render speech` and the Speak screen's English and IPA modes, which set the flag; the plugin's
+  Speak passes the same flag.
+- **Where the speakers' 0.023 came from.** Not from /l/: twelve unrelated terms moved by 0.2–0.3 each (`duration
+  θ ŋ n`, `centroid ʃ dʒ`, `level g`). The judge is deterministic on one build (a second run of ea1e935 matched to the last
+  digit), so these are the aligner placing boundaries differently on changed audio. The verdict is BETTER and no
+  scored term broke, but the score is not evidence for the dark /l/; the probe is.
+- **Whisper.** 6 more word errors in 302, scattered over 19 sentences: 13 with more errors, 6 with fewer. The ones near an /l/ read
+  as /l/ taken for /ɹ/: "depth of a well" → "of the world", "warm bell" → "alarm bell". A dark /l/ and the weak /ɹ/
+  (F3 2059 Hz, probe) are close; the /ɹ/ item should separate them.
+- **Listening.** `out/listen/phase1/exp1-dark-l/`: four blind pairs (A and B shuffled, male and female, two
+  sentences), the key in `answers/`. Waiting for the owner.
+
+Still open: the lateral zero between 2 and 5 kHz that real /l/ has (Phase 2's lateral channels), and whether the
+coda's lead of 35 ms is right (it needs a measurement or a source).
