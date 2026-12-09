@@ -24,6 +24,51 @@ pub struct VowelRef {
     pub back: f64,
 }
 
+/// A vowel an accent says differently from the shared table (`VOWELS`): the steady F1 and F2 for
+/// men and women. Everything else comes from the shared row of the same vowel, as the shared table's
+/// own rows do: F3 (men's and women's), the child body (the men's F1 and F2 scaled by `CHI`, as
+/// `vref` scales a row without a child entry), and the fit's priors (`round`, `height`, `back`) unless
+/// the accent gives its own. The accent's table (`vowelTargets.<id>.generated.json`) is fitted from
+/// these rows with `chimera calibrate vowels --accent <id>`; the planner reads it before the shared
+/// table, so a language that names no accent never sees it. A vowel here must be in `VOWELS`.
+#[derive(Clone, Copy, Debug)]
+pub struct AccentVowel {
+    pub ipa: &'static str,
+    pub male: [f64; 2],
+    pub female: [f64; 2],
+    pub height: Option<f64>,
+    pub back: Option<f64>,
+}
+
+/// Canadian English, the accent of the TSP reference speakers (docs/speech-comparison.md). English
+/// speech uses it unless the plan names another accent. No vowel has moved yet.
+pub const EN_CA: &[AccentVowel] = &[];
+
+/// The accents that have a table: id and its override rows.
+pub const ACCENTS: &[(&str, &[AccentVowel])] = &[("en-CA", EN_CA)];
+
+/// An accent's rows as full reference rows (F3 and the rest from the shared table), for the
+/// calibration to fit. `None` for an accent with no table.
+pub fn accent_vowels(accent: &str) -> Option<Vec<VowelRef>> {
+    let (_, rows) = ACCENTS.iter().find(|(id, _)| *id == accent)?;
+    Some(
+        rows.iter()
+            .map(|r| {
+                let base = VOWELS.iter().find(|v| v.ipa == r.ipa).unwrap_or_else(|| panic!("accent vowel {} is not in VOWELS", r.ipa));
+                let male = [r.male[0], r.male[1], base.male[2]];
+                VowelRef {
+                    male,
+                    female: [r.female[0], r.female[1], base.female[2]],
+                    child: scale_ref(male, CHI),
+                    height: r.height.unwrap_or(base.height),
+                    back: r.back.unwrap_or(base.back),
+                    ..*base
+                }
+            })
+            .collect(),
+    )
+}
+
 const fn scale_ref(m: [f64; 3], k: [f64; 3]) -> [f64; 3] {
     [m[0] * k[0], m[1] * k[1], m[2] * k[2]]
 }

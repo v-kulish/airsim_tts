@@ -11,7 +11,7 @@ use chimera::anatomy::human::{
 use chimera::math::{js_max, js_min, js_round, ln, pow};
 use chimera::phonetics::inventory::consonants as inventory;
 use chimera::phonetics::planner::VowelTable;
-use chimera::phonetics::vowel_data::VOWELS;
+use chimera::phonetics::vowel_data::{ACCENTS, VOWELS, VowelRef, accent_vowels};
 use chimera::util::optimize::{NelderMeadOpts, nelder_mead};
 use chimera::voice::human_airway::HumanAirway;
 
@@ -36,6 +36,21 @@ fn out_option(a: &[String], default: &str) -> Result<(Vec<String>, String), Stri
         }
     }
     Ok((rest, out))
+}
+
+/// Split `flag <value>` from the positional arguments.
+fn take_option(a: &[String], flag: &str) -> Result<(Vec<String>, Option<String>), String> {
+    let mut rest = Vec::new();
+    let mut value = None;
+    let mut it = a.iter();
+    while let Some(x) = it.next() {
+        if x == flag {
+            value = Some(it.next().ok_or(format!("{flag} needs a value"))?.clone());
+        } else {
+            rest.push(x.clone());
+        }
+    }
+    Ok((rest, value))
 }
 
 fn round3(x: f64) -> f64 {
@@ -151,13 +166,26 @@ fn formants(air: &mut HumanAirway, freqs: &[f64], a: &HumanArtic) -> (Vec<f64>, 
 }
 
 /// Articulatory vowel targets fitted to reference formants with the frequency-domain airway
-/// model. `calibrate vowels [male|female|child|all] [--missing] [--out file]`
+/// model. `calibrate vowels [male|female|child|all] [--missing] [--accent id] [--out file]`
+///
+/// `--accent id` fits an accent's table instead of the shared one: the rows of `vowel_data`'s
+/// accent list (F1 and F2 from the accent, F3 and the child body from the shared rows) into
+/// `vowelTargets.<id>.generated.json`, which the planner reads before the shared table.
 ///
 /// `--missing` fits only the vowels of `VOWELS` that the table lacks, and keeps every entry it
 /// already has byte for byte (the fit isn't bit-reproducible, so a full rerun moves old entries
 /// by ±0.001–0.002). New entries are appended after the old ones.
 pub fn vowels(a: &[String]) -> Result<(), String> {
-    let (mut rest, out) = out_option(a, VOWEL_TABLE)?;
+    let (a, accent) = take_option(a, "--accent")?;
+    let default_out = match &accent {
+        Some(id) => format!("crates/chimera/src/phonetics/vowelTargets.{id}.generated.json"),
+        None => VOWEL_TABLE.to_string(),
+    };
+    let list: Vec<VowelRef> = match &accent {
+        Some(id) => accent_vowels(id).ok_or_else(|| format!("no accent {id:?}; the accents with a table: {}", ACCENTS.iter().map(|(i, _)| *i).collect::<Vec<_>>().join(", ")))?,
+        None => VOWELS.to_vec(),
+    };
+    let (mut rest, out) = out_option(&a, &default_out)?;
     let missing_only = match rest.iter().position(|x| x == "--missing") {
         Some(i) => {
             rest.remove(i);
@@ -191,7 +219,7 @@ pub fn vowels(a: &[String]) -> Result<(), String> {
         };
         // [i]'s lips (aperture, protrusion, width) once calibrated, for the apical vowels
         let mut i_lips: Option<[f64; 3]> = None;
-        for vw in VOWELS {
+        for vw in &list {
             if missing_only && table.iter().any(|(k, _)| k == vw.ipa) {
                 // an [i] kept from the file still gives the apical vowels its lips: without them
                 // a missing ɿ or ʅ was fitted unpinned, with no word of it

@@ -98,6 +98,21 @@ fn calibrate_vowels_missing_changes_nothing_when_nothing_is_missing() {
     assert!(std::fs::read_to_string(&out).unwrap() == committed, "nothing missing: the file must not change");
 }
 
+/// An accent's table is fitted with `--accent`, into its own file; an accent with no table is refused
+/// and the ones that have one are named.
+#[test]
+fn calibrate_vowels_accent_keeps_its_own_table_and_refuses_an_unknown_accent() {
+    let committed = std::fs::read_to_string(format!("{PHONETICS}/vowelTargets.en-CA.generated.json")).unwrap();
+    let out = tmp("vowelTargets-en-CA.json");
+    std::fs::write(&out, &committed).unwrap();
+    chimera(&["calibrate", "vowels", "all", "--accent", "en-CA", "--missing", "--out", &out]);
+    assert!(std::fs::read_to_string(&out).unwrap() == committed, "nothing missing from the en-CA table: the file must not change");
+    let bad = Command::new(env!("CARGO_BIN_EXE_chimera")).args(["calibrate", "vowels", "all", "--accent", "xx-XX"]).output().unwrap();
+    assert!(!bad.status.success());
+    let msg = String::from_utf8_lossy(&bad.stderr);
+    assert!(msg.contains("xx-XX") && msg.contains("en-CA"), "{msg}");
+}
+
 /// `--missing` fits a vowel the file lacks and leaves every other entry as it was. An apical vowel
 /// is fitted with its tip and lips pinned even though [i], whose lips it takes, is not refitted
 /// (it came out unpinned, lips narrowed, with no word of it).

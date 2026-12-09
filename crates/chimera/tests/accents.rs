@@ -1,0 +1,83 @@
+//! An accent's vowel table overrides the shared one for the vowels it names and for nothing else
+//! (airsim_tts: `en-CA` now, Swedish dialects later). Turkish, Russian, Korean and every plan that
+//! names no accent keep the shared table; English speech reads `en-CA` unless the plan says otherwise.
+use chimera::anatomy::human::BodyMix;
+use chimera::phonetics::Segment;
+use chimera::phonetics::planner::{PlanOptions, VowelTable, accent_table, plan_utterance, vowel_artic, vowel_artic_from, vowel_artic_in, vowel_table};
+use chimera::phonetics::vowel_data::{ACCENTS, VOWELS, accent_vowels};
+
+const BODIES: [(&str, BodyMix); 3] = [("male", BodyMix::MALE), ("female", BodyMix::FEMALE), ("child", BodyMix::CHILD)];
+
+fn table(json: &str) -> VowelTable {
+    serde_json::from_str(json).unwrap()
+}
+
+#[test]
+fn an_accent_table_is_read_first_and_the_shared_table_answers_for_the_rest() {
+    // a made-up accent: a /u/ for the male body only
+    let accent = table(r#"{"male": {"u": {"artic": {"tbX": 3.3, "tbY": 6.1, "jaw": 0.3, "lipAp": 0.4, "lipProt": 0.5, "lipWidth": 0.5, "root": 0.0, "larynx": 0.0, "ttCurl": 0}}}}"#);
+    let tb_x = |p: Option<chimera::anatomy::human::ArticPatch>| p.unwrap().get(chimera::anatomy::human::ArticKey::TbX);
+    assert_eq!(tb_x(vowel_artic_from("u", BodyMix::MALE, Some(&accent))), Some(3.3), "the accent's /u/ for the male body");
+    assert_eq!(vowel_artic_from("i", BodyMix::MALE, Some(&accent)), vowel_artic("i", BodyMix::MALE), "a vowel the accent does not name is the shared one");
+    assert_eq!(vowel_artic_from("u", BodyMix::FEMALE, Some(&accent)), vowel_artic("u", BodyMix::FEMALE), "a body the accent has no entry for is the shared one");
+    assert_eq!(vowel_artic_from("u", BodyMix::MALE, None), vowel_artic("u", BodyMix::MALE), "no accent: the shared table");
+    assert_eq!(vowel_artic_from("ʒ", BodyMix::MALE, Some(&accent)), None, "not a vowel in either");
+}
+
+#[test]
+fn no_accent_and_an_unknown_one_leave_the_shared_table_alone() {
+    assert!(accent_table("xx-XX").is_none());
+    let en_ca = accent_table("en-CA").expect("en-CA has a table");
+    for vw in VOWELS {
+        for (name, body) in BODIES {
+            let shared = vowel_artic(vw.ipa, body);
+            assert_eq!(vowel_artic_in(vw.ipa, body, None), shared, "/{}/ {name}, no accent", vw.ipa);
+            assert_eq!(vowel_artic_in(vw.ipa, body, Some("xx-XX")), shared, "/{}/ {name}, an unknown accent", vw.ipa);
+            // a vowel the en-CA table does not name is the shared one (today none is named)
+            if !en_ca.get(name).is_some_and(|t| t.contains_key(vw.ipa)) {
+                assert_eq!(vowel_artic_in(vw.ipa, body, Some("en-CA")), shared, "/{}/ {name}, en-CA but not in its table", vw.ipa);
+            }
+        }
+    }
+}
+
+#[test]
+fn every_accent_table_holds_the_vowels_of_its_rows_and_only_vowels_the_shared_table_has() {
+    for (id, rows) in ACCENTS {
+        let t = accent_table(id).unwrap_or_else(|| panic!("{id} has rows but no table"));
+        let full = accent_vowels(id).unwrap();
+        assert_eq!(full.len(), rows.len());
+        for (name, _) in BODIES {
+            let mut have: Vec<&str> = t.get(name).map(|b| b.keys().map(String::as_str).collect()).unwrap_or_default();
+            have.sort();
+            let mut want: Vec<&str> = rows.iter().map(|r| r.ipa).collect();
+            want.sort();
+            assert_eq!(have, want, "{id} {name}: the table and its rows (regenerate with `chimera calibrate vowels --accent {id}`)");
+            for v in &have {
+                assert!(vowel_table()[name].contains_key(*v), "{id} {name}: /{v}/ is not in the shared table, so is_vowel would not know it");
+            }
+        }
+    }
+    assert!(accent_vowels("xx-XX").is_none());
+}
+
+fn seg(ipa: &str, stress: Option<u8>) -> Segment {
+    Segment { stress, ..Segment::new(ipa) }
+}
+
+/// A plan as JSON: its targets mark an absent key with NaN, which is not equal to itself, so plans
+/// are compared the way the golden tests compare them.
+fn json(p: &chimera::phonetics::Plan) -> serde_json::Value {
+    serde_json::to_value(p).unwrap()
+}
+
+#[test]
+fn english_speech_reads_en_ca_unless_the_plan_names_another_accent() {
+    let segs = [seg("h", None), seg("u", Some(1)), seg("l", None), seg("ɪ", Some(0)), seg("ɹ", None), seg("ɑ", Some(1))];
+    let opts = |english_speech: bool, accent_id: Option<&str>| PlanOptions { body: "male".into(), t0: 0.05, f0: Some(110.0), english_speech, accent_id: accent_id.map(String::from), ..Default::default() };
+    let plan = |english_speech, accent_id| json(&plan_utterance(&segs, &opts(english_speech, accent_id)));
+    assert_eq!(plan(true, None), plan(true, Some("en-CA")), "English speech is en-CA by default");
+    // a plan that is not English speech and names no accent never sees an accent's table, and an
+    // accent with no table is the shared one
+    assert_eq!(plan(false, None), plan(false, Some("xx-XX")));
+}

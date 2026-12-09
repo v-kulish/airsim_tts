@@ -39,8 +39,9 @@ usage: chimera <command> [args] [--float]
                  [--against earlier/score.json]  (score.json: distance to the singer, and the verdict)
   compare tsp    [tsp-dir] [outdir] [--speakers FA,MA,…] [--jobs n] [--dump]
                  [--against earlier/score.json]  (distance to 23 real speakers, phone by phone)
-  calibrate vowels     [male|female|child|all] [--missing] [--out file]
-                       (--missing: fit only vowels the table lacks; existing entries stay untouched)
+  calibrate vowels     [male|female|child|all] [--missing] [--accent id] [--out file]
+                       (--missing: fit only vowels the table lacks; existing entries stay untouched;
+                        --accent en-CA: that accent's table, read before the shared one)
   calibrate consonants [--out file]
 
 Output names are stems (<out>.wav). --float writes 32-bit float WAVs instead of 16-bit PCM.
