@@ -2907,3 +2907,62 @@ coda ɫ at 1399 Hz: a clear /l/ everywhere, which is what a foreign /l/ sounds l
 
 Still open: the lateral zero between 2 and 5 kHz that real /l/ has (Phase 2's lateral channels), and whether the
 coda's lead of 35 ms is right (it needs a measurement or a source).
+
+## Phase 1, experiment 2: the male voice's gap and its glottal noise in a vowel (airsim_tts, 2026-12-09, preferred by the owner; two scored terms break)
+
+The owner heard the whole voice as "stuffed" and "noisy". The TSP diagnostics agreed, for men's stressed vowels (re the
+0-8 kHz total): 1-2 kHz at -19.9 dB against the speakers' -10.7, 2-4 kHz at -26.2 against -18.6, 4-8 kHz at -29.6
+against -35.0, H1-H2 +0.5 against -4.0. None of these is scored, so no judge was catching them.
+
+- **Where it comes from.** `crates/chimera/examples/voice_bands.rs` renders a steady vowel and prints the judge's bands
+  with any source, glottis or noise parameter one flag away. On ea1e935, male, f0 110 Hz:
+  - **The whole 4-8 kHz floor in a vowel is the glottal turbulence source** (gain 3.2e-6): at 0 it reads -33 to -36
+    dB, the speakers' level; the constriction and teeth sources add nothing in a vowel. Halving it lowers the floor
+    by 4 dB.
+  - **The male posterior gap is 0.0125 cm², bigger than hers (0.0101)**, one law with k². Södersten & Lindestad 1990
+    (read in summaries) found incomplete closure and breathiness higher in women than in men, and "normal primarily in
+    women" in a later summary; the log's lead 36 quotes Patel et al. 2026's gap index at 0.07 for women and 0.01 for men.
+    Taking the gap to 0.0015 cm² lifts his 1-2 kHz by 2.7 dB, lowers the 4-8 kHz noise by 3.5 dB, and raises a vowel's level 1.2-2.0 dB.
+  - **Closure abruptness is what lifts 2-4 kHz** (`brightness` 0.25 → 0.5: +5 dB there). Not touched here: see below.
+- **The change.** (1) `HumanBody::gap`: the chink law times 0.3 for the male body, 1 for the others. The literature ratio
+  is 0.14, which takes his nasals' levels 1 dB down and breaks `level n` (0.08 → 0.62), so 0.3: the direction is the
+  literature's, the size is the judge's. (2) The glottal noise gain is `VOICED_GLOTTAL_NOISE` = half of what it was while
+  the folds close every cycle, and rises to all of it as they part to 0.09 cm² (a voiced fricative's opening): /h/,
+  aspiration, a breathy vowel and a voiced fricative keep their noise. A first version gated by voicing instead broke a
+  breathy vowel (`a_breathy_vowel_is_noisier_than_a_modal_one`: 11.2 against 9.2 dB where it needs a 3 dB difference).
+  (3) The vowels' level is held where the gap shrank: the area is scaled by 1 − 0.2 (1 − gap), 0.86 for him. Measured on
+  the TSP renders, his stressed vowels' mid RMS moves -0.02 dB (+0.32 at 0.15, -0.15 at 0.22); hers 0.00. The judge
+  reads a consonant against the vowels, so 0.5 dB of vowel level moved a dozen terms. 0.15 and 0.22 were the tries either side.
+- **Ruled out.** Raising `tension` for the whole voice (0.65): the vowel bands fell into line (2-4 kHz cost 1.80 → 0.30,
+  `voice` group 1.16 → 0.67) but the scored levels broke (score 0.520 → 0.578, WORSE), because the vowels went 2 dB
+  louder against every consonant. Closing the gap for the female body: not done, her bands barely move and women's gaps are the larger.
+
+| judge (best run, ea1e935 → this) | before | after |
+|---|---|---|
+| speakers, training | 0.520 | 0.497 (male 0.311 → 0.285, female 0.730 → 0.709) |
+| speakers, held-out (read after deciding) | 0.510 | 0.514 |
+| male 4-8 kHz band, speakers -35.0 | -29.6 dB | -37.6 dB (cost 0.45 → 0.00) |
+| male 1-2 kHz band, speakers -10.7 | -19.9 dB | -17.9 dB (cost 3.81 → 2.80) |
+| male 2-4 kHz band, speakers -18.6 | -26.2 dB | -29.3 dB (cost 1.80 → 2.92: worse) |
+| male H1-H2, speakers -4.0 | +0.5 dB | -0.2 dB (cost 0.86 → 0.56) |
+| `voice` group, male / female | 1.16 / 0.97 | 1.06 / 0.94 |
+| scored terms that break | | male `level v` 0.85 → 1.52, male `duration b` 0.01 → 0.59 (`level n` 0.08 → 0.53 and `duration l` 0.00 → 0.33 are under 0.5 and not listed) |
+| Whisper, training | 26.82 % | 29.14 % (NO CLEAR CHANGE: +2.32, WORSE is past +3.0) |
+| Whisper, held-out (never decides) | 37.0 % | 32.67 % |
+| male stressed vowels' level | | -0.02 dB |
+
+- **The two breaks.** `level v`: his /v/ is a voiced fricative whose voicing is the louder part; with the gap closed it is
+  2.2 dB louder against the vowels, and it was already 6 dB too loud (the speakers' -19.4, the synth's -13.3). Its known
+  cause is lead 38 (the lips' timing, blocked by `an_f_does_not_click`), not this. `duration b`: the aligned /b/ reads
+  1.07 against 1.01 and the speakers' 1.0 at spread 0.1, in every variant I ran (0.51 to 0.62) however the level was held, which looks like where the aligner puts a voiced stop's boundary when the voice changes, not a sound.
+- **What it did not do.** The 2-4 kHz band is the muffled sound ("the mouth stuffed"), and it is 3 dB lower than before:
+  the noise floor was part of the total it is read against. The band that is short is the closure's: `brightness`, next.
+- **Singing.** The singer judge was not part of this: the owner only cares about speech. On the prototype it read 0.442 → 0.478.
+- **Tests.** `bun run test` and typecheck: see the commit. The voice goldens (`voice-*.f32`) and the beatbox bar re-blessed
+  twice, for this: the sound of the human voice changed on purpose. No plan fixture moved. New: `tests/voice_quality.rs`
+  (his gap a share of hers; the glottal noise a share in a vowel and whole in a whisper; /ɑ/'s level within 1.5 dB of ea1e935's).
+- **The owner's ear.** The first prototype (his gap 0.0015, the noise halved everywhere, the amplitude 0.13 for every body) was preferred in 10 of 10 pairs against
+  ea1e935 on "better overall" (`out/listen/whole-voice/2026-12-09-vq-proto1/`). This version is a cleaner one and its pairs are at
+  `.../2026-12-09-vq1e/`.
+
+Still open: the closure (2-4 kHz, H1-H2), his nasals' levels against his vowels, and `/h/`, which the owner finds weird and too harsh.

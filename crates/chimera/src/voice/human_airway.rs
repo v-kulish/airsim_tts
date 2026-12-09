@@ -34,6 +34,10 @@ pub const FRICATION_FADE_AREA: f64 = 0.9;
 const TEETH_LEVEL_HZ: f64 = 5000.0;
 const TEETH_HIGHPASS_HZ: f64 = 1200.0;
 
+/// The glottal (aspiration) noise source's gain, which `/h/` and a stop's aspiration are set to.
+/// While the folds vibrate the voice takes a share of it (`VOICED_GLOTTAL_NOISE`).
+pub const GLOTTIS_NOISE: f64 = 3.2e-6;
+
 #[derive(Clone, Copy, Debug)]
 pub struct NoiseGains {
     pub glottis: f64,
@@ -192,7 +196,7 @@ impl HumanAirway {
             ph_len: 8.8,
             or_len: 8.3,
             dx_stable: (C_SOUND / fs) / 0.97,
-            noise_gain: NoiseGains { glottis: 3.2e-6, constriction: 1.364e-6, teeth: 3.0e-6 },
+            noise_gain: NoiseGains { glottis: GLOTTIS_NOISE, constriction: 1.364e-6, teeth: 3.0e-6 },
             max_area_rate: 45.0,
             area_rate_gain: 40.0,
             seal_rate: 5.0,

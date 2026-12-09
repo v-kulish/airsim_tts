@@ -2,7 +2,7 @@
 //! oversampled internal rate and decimated. The same code renders in real time (the browser's
 //! AudioWorklet, a DAW's audio thread) and offline, sample for sample.
 
-use super::human_airway::HumanAirway;
+use super::human_airway::{GLOTTIS_NOISE, HumanAirway};
 use crate::airway::decimator::Decimator;
 use crate::anatomy::geom::Vec2;
 use crate::anatomy::human::{ArticKey, ArticPatch, BODY_MALE, HumanBody, N_ARTIC};
@@ -52,6 +52,31 @@ pub const DEFAULT_SOURCE: VoiceSource = VoiceSource { f0: 110.0, glide: 0.06, pr
 
 /// Default (and minimum) pitch glide time constant while a score controls pitch (s).
 pub const SCORE_GLIDE: f64 = 0.03;
+
+/// The share of the glottal (aspiration) noise a voice keeps while the folds close every cycle. The
+/// 4-8 kHz band of the speakers' stressed vowels (TSP, -35 dB re their total, male) holds all the noise
+/// there is, where the synth's held -26 to -29: the glottal source was the whole of that floor
+/// (`voice_bands`: its gain 0 gives -33 to -36 dB; the constriction and teeth sources add nothing in
+/// a vowel). Half takes the floor to about -31; the rest of the way is the gap (`HumanBody::gap`).
+/// Noise comes with a glottal opening, not with voicing: the share rises to all of it as the folds
+/// part to `NOISE_FULL_ABDUCTION`, so /h/, aspiration, a breathy vowel and a voiced fricative keep
+/// their noise.
+pub const VOICED_GLOTTAL_NOISE: f64 = 0.5;
+
+/// The glottal opening (cm², before body scale) at which the glottal noise is whole: as wide as a
+/// voiced fricative's folds part (the planner's `VOICED_FRICATIVE_OPENING`, 0.09) and under a breathy
+/// vowel's or /h/'s.
+pub const NOISE_FULL_ABDUCTION: f64 = 0.09;
+
+/// The folds' peak vibratory area per unit of fold length and body scale (cm², at full effort).
+pub const VIBRATORY_AREA: f64 = 0.17;
+
+/// How much of the vowels' level a closed gap gives back. A smaller gap leaks less and damps the
+/// tract less, which lifts a vowel by 1.2-2.0 dB when it goes from 0.0125 cm² to 0.0015
+/// (`voice_bands`, /ɛ/ and /ɑ/). The judge reads a consonant's level against the vowels', so the
+/// vowels' level is held: the area is scaled by 1 - 0.2 (1 - gap), 0.86 (-1.3 dB) at the male's
+/// 0.3, as far as his flow can fall (a woman's peak flow is 0.55-0.72 of his, `her_folds_pass_less_air_than_his`), and left alone where the gap is a woman's.
+pub const GAP_LEVEL: f64 = 0.2;
 
 /// Vocal effort from the lung pressure (cmH₂O). The folds read 0.8 less than the lungs while the
 /// lungs' port took its share, so `(lungs − 3)/10` was this law on the same folds' pressure. The port's fix
@@ -394,7 +419,7 @@ impl HumanVoice {
         let k2 = self.airway.body.scale * self.airway.body.scale;
         // the pulse's peak area is the vibrating fold's length by how far its edge swings
         let body = self.airway.body;
-        g.amplitude = 0.17 * body.fold_length * body.scale * (if s.voiced { 1.0 } else { 0.0 });
+        g.amplitude = VIBRATORY_AREA * (1.0 - GAP_LEVEL * (1.0 - body.gap)) * body.fold_length * body.scale * (if s.voiced { 1.0 } else { 0.0 });
         // A source change in the middle of a scored note keeps what the score has put on the
         // abduction, the vibrato and the effort (the control step sets them again): dropping them
         // until that step made a stream of changes (aftertouch) crackle.
@@ -405,7 +430,7 @@ impl HumanVoice {
         // Most voices, women's and trained singers' included, leave a small posterior gap between
         // the arytenoids through the closed phase (Södersten & Lindestad 1990). It leaks a little
         // air and damps the tract, which lifts H1 and the band below 500 Hz.
-        g.chink = (0.008 + 0.03 * s.breathiness) * k2;
+        g.chink = (0.008 + 0.03 * s.breathiness) * k2 * body.gap;
         g.open_quotient = 0.78 - 0.36 * s.tension + body.open_phase;
         // Zhang 2016 (JASA 139, 1493, table II): closed quotient −0.0247 per degree of resting angle, in a 3D
         // model whose 0-4° open 0-10.1 mm². It's secondary there to the folds' thickness (hill-climb log, experiment 32)
@@ -565,6 +590,10 @@ impl HumanVoice {
             self.score_f0 = None;
         }
         self.clock += dt;
+        // the glottal noise: a share while the folds close every cycle, all of it as they part
+        let k2 = self.airway.body.scale * self.airway.body.scale;
+        let open = clamp(self.glottis.params.abduction / (k2 * NOISE_FULL_ABDUCTION), 0.0, 1.0);
+        self.airway.noise_gain.glottis = GLOTTIS_NOISE * (VOICED_GLOTTAL_NOISE + (1.0 - VOICED_GLOTTAL_NOISE) * open);
         // contact constraint on the frame computed anyway; re-apply only if a correction was made
         let x = self.artic.x;
         self.airway.apply(&x, dt);

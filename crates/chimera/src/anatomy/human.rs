@@ -280,11 +280,21 @@ pub struct HumanBody {
     /// loudness (Holmberg et al. 1988, second-hand), about 12 from her 3.5 dB more H1*-H2* (Classen
     /// et al. 1996, by Klatt & Klatt 1990, second-hand). A child's is taken to be a woman's, unsourced.
     pub open_phase: f64,
+    /// the posterior gap the folds keep through the closed phase, as a share of the law in
+    /// `apply_source` (1 = a woman's, the law's own value). Women's gaps are larger than men's
+    /// (Södersten & Lindestad 1990: incomplete closure and perceived breathiness higher in women,
+    /// "normal primarily in women" in a later summary; Patel et al. 2026, high-speed video of /i:/:
+    /// gap index 0.07 in women, 0.01 in men, as the hill-climb log quotes it, lead 36): a ratio of
+    /// 0.14. His is 0.3, not 0.14: at 0.14 his nasals' levels, set against the vowels' when the gap
+    /// was one law for both, fall 1 dB and break `level n` (0.08 to 0.62); 0.3 keeps them within
+    /// the speakers' spread (0.5) and still takes 2 dB of leak out of his vowels. An index is not
+    /// an area, so the ratio fixes the direction, not the cm². A child's is taken to be a woman's, unsourced.
+    pub gap: f64,
 }
 
-pub const BODY_MALE: HumanBody = HumanBody { name: "Adult male", scale: 1.0, pharynx: 1.0, tongue_radius: 2.25, lip_width: 4.6, fold_length: 1.0, open_phase: 0.0 };
-pub const BODY_FEMALE: HumanBody = HumanBody { name: "Adult female", scale: 0.9, pharynx: 0.88, tongue_radius: 2.2, lip_width: 4.4, fold_length: 0.67, open_phase: 0.13 };
-pub const BODY_CHILD: HumanBody = HumanBody { name: "Child", scale: 0.74, pharynx: 0.8, tongue_radius: 2.15, lip_width: 4.0, fold_length: 0.35, open_phase: 0.13 };
+pub const BODY_MALE: HumanBody = HumanBody { name: "Adult male", scale: 1.0, pharynx: 1.0, tongue_radius: 2.25, lip_width: 4.6, fold_length: 1.0, open_phase: 0.0, gap: 0.3 };
+pub const BODY_FEMALE: HumanBody = HumanBody { name: "Adult female", scale: 0.9, pharynx: 0.88, tongue_radius: 2.2, lip_width: 4.4, fold_length: 0.67, open_phase: 0.13, gap: 1.0 };
+pub const BODY_CHILD: HumanBody = HumanBody { name: "Child", scale: 0.74, pharynx: 0.8, tongue_radius: 2.15, lip_width: 4.0, fold_length: 0.35, open_phase: 0.13, gap: 1.0 };
 
 /// The three human bodies by their short names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -388,6 +398,7 @@ impl BodyMix {
             lip_width: self.blend(|b| b.body().lip_width),
             fold_length: self.blend(|b| b.body().fold_length),
             open_phase: self.blend(|b| b.body().open_phase),
+            gap: self.blend(|b| b.body().gap),
         }
     }
 }
