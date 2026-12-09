@@ -67,8 +67,8 @@ struct DarkL {
     tb_y: f64,
     lead: f64,
 }
-const DARK_L_ONSET: DarkL = DarkL { tb_x: 1.4, tb_y: 6.0, lead: 0.0 };
-const DARK_L_CODA: DarkL = DarkL { tb_x: 1.12, tb_y: 6.2, lead: 0.035 };
+const DARK_L_ONSET: DarkL = DarkL { tb_x: 1.55, tb_y: 6.0, lead: 0.0 };
+const DARK_L_CODA: DarkL = DarkL { tb_x: 1.18, tb_y: 6.2, lead: 0.035 };
 /// the dorsal gesture's ramps (s), as a body-only consonant's
 const DARK_L_RAMP: f64 = 0.03;
 /// The dorsum is heavy: it leaves for the vowel late, so its gesture ends this much before the

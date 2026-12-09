@@ -3087,3 +3087,45 @@ Whisper read /l/ for /ɹ/ after experiment 1 ("of a well" → "of the world"), w
 - **The owner's ear.** Pending.
 
 Still open: the sublingual space (F3's other cause, Phase 2) and the pharyngeal constriction; F1 against a source; whether the speakers' /ɹ/ level (-1.4) wants the constriction at 0.47.
+
+## Phase 1, experiment 6: two repairs from whole-voice set 4: the dark /l/ at its middle strength, and /oʊ/'s glide (airsim_tts, 2026-12-10, kept)
+
+Whole-voice set 4 (the original against experiments 1-5 together, male, ten fixed sentences): the owner preferred the current build in 4 pairs, the
+original in 3, no preference in 2, and left one open. The stop rule (more than 3 for the original) did not trip. The notes, with the build each refers to:
+"sell - l is too dark and too intense", "l too dark", "l too hard" (current); "cold sounds like corldr" and "A sounds like bowrlrs" (current); "almost can't hear the l"
+(the original); "A has no diphthong in rose" (current); "fifty sounds like spitting" and "badge almost has no dg sound" (not attributable from the key alone).
+The owner on the dark /l/: "dependent on coarticulation and context; how light it should be, pick the middle for now."
+
+- **The glide** (`bfe4522`). /oʊ/ is planned [o u]; its off-glide went to experiment 3's fronted en-CA /u/. The off-glide now reads the shared table.
+- **The dark /l/'s strength.** The feedback's A/B/C set was onset F2 1050 / 1150 / 1250 Hz with codas about 760 / 830 / 900; the owner took the middle.
+  `DarkL`: onset tbX 1.4 → 1.55, coda 1.12 → 1.18 (the dorsal targets move toward the vowel's; `tb_y` and the coda's 35 ms lead are as they were). The probe in `əˈlɑ`:
+  onset F2 1037 → 1135 Hz (`ˈli` 1123), coda `əˈɑɫ` 758 → 823 Hz (`ˈɪɫ` 854, `ˈiɫ` 865, `ˈuɫ` 819). Both stay inside the acceptance window (onset 892-1208, coda under 900).
+  The owner's "context" is the real point: the dorsal target is the same whatever vowel it sits next to. A context-dependent /l/ (lighter next to a front vowel, as Recasens
+  has it, I have not read him) is Phase 5a's coarticulation work, not this.
+- **Not touched, and the notes that point at them:** "fifty sounds like spitting" (fricative or burst noise), "badge almost has no dg sound" (the affricate), "bowrlrs" and "corldr" (a vowel-like
+  quality around the dark /l/: the dorsal gesture leads the tip by 35 ms in a coda; a shorter lead is the first thing to try).
+
+| judge (the /ɹ/ run → this) | before | after |
+|---|---|---|
+| speakers, training (male / female) | 0.499 (0.282 / 0.715) | 0.491 (0.276 / 0.706) |
+| speakers, held-out (read after deciding) | 0.505 | 0.517 |
+| `spectrum l`, male / female (cost) | 0.84 / 0.29 | 0.72 / 0.16 |
+| Whisper, training / held-out | 27.48 % / 31.0 % | **24.50 %** / 29.33 % (BETTER than the original's 26.82 %) |
+
+- **Goldens.** The English-speech cases of `planning.json` re-blessed twice (the `l` and `ɫ` gestures' tbX, 8 numbers, checked by script), for the strength change.
+- **The held-out score.** 0.510 at the original, 0.517 now: the revised rule asks it to stay under the original's. It rose 0.012 in this experiment, in aligned durations and sibilant centroids of 15-90 tokens
+  (male `duration j` n = 15, female `duration z` n = 87, `duration h` n = 35). Training is 0.491 against 0.520. Reported, not explained.
+
+### Waiver table (feedback 2, rule 4 and the `level` clause)
+
+The timing group's cost changed by at most +0.027 per body in any experiment (rule 4's limit is 0.1); the planned durations are unchanged in every one (the plan fixtures' segment times did not move in any of the re-blesses).
+
+| experiment | term | before → after | cause | repair | status |
+|---|---|---|---|---|---|
+| 2 male gap, glottal noise | male `level v` | 0.85 → 1.52 | his /v/ is voiced; the smaller gap lifts the voicing 2.2 dB against the vowels; it was already 6 dB too loud (lead 38) | the brightness experiment, or its own /v/ item, before Phase 1 ends | **open, temporary** |
+| 2 | male `duration b` | 0.01 → 0.59 | aligned only (1.07 against 1.01 in every variant) | none | waived (rule 4) |
+| 3 /u/ | male `duration j` | 0.58 → 1.34 | aligned only; /ju/ blurs | none; watch Whisper on /ju/ words | waived |
+| 3 | male `duration θ` | 0.74 → 1.26 | aligned only; cause not looked at | none | waived |
+| 4 nasalisation | female `duration ŋ` | 1.39 → 1.94 | aligned only; a nasalized vowel looks like a nasal | none | waived |
+| 5 /ɹ/ | the score | +0.013 | spread over about ten terms | none (within the 0.02 limit) | within the rule |
+| 2-6 together | held-out score | 0.510 → 0.517 | aligned durations and sibilant centroids, small n | none | reported, over the cumulative clause by 0.007 |
