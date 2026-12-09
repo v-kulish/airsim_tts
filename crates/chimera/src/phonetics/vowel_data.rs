@@ -1,5 +1,9 @@
 //! Reference vowel formants (Hz) used to calibrate articulatory vowel targets.
 //! English vowels: Hillenbrand, Getty, Clark & Wheeler (1995) means (men / women / children).
+//! That is American English (Michigan). The airsim_tts fork targets Canadian English, the accent of
+//! the TSP reference speakers (docs/speech-comparison.md), and moves vowels toward their measured
+//! values one at a time. Moved so far: none. Each one that moves is listed here with its source, and
+//! has an entry in docs/hill-climb/log.md.
 //! Other cardinal-ish vowels: typical literature values (men), scaled for women/children.
 
 use serde::Serialize;

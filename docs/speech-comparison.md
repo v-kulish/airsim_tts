@@ -15,6 +15,11 @@ TSP speech database (P. Kabal, McGill University, version 2, 2018;
 - each reads 6 of the 72 Harvard lists (60 sentences)
 - 48 kHz, recorded in an anechoic room with the microphone about 15 cm away, at a constant gain
 
+This fork's English targets follow these speakers' accent: Canadian English (airsim_tts, owner
+decision of 9 December 2026). Where a vowel target differs from their measured values, this judge's
+formant diagnostics are the reference, not the American English means the vowels were first
+calibrated to.
+
 The database is under a Simplified BSD licence ("Copyright (c) 2018 Peter Kabal"; the report
 itself is CC BY 4.0). Redistribution and derivatives are allowed with the notice, so the
 sentences and alignment derived from it are in git, with the notice in

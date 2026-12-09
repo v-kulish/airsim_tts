@@ -4,6 +4,11 @@ What the engine's phones measure as, taken with `chimera probe` on commit `ea1e9
 change of the sound. Later phases are judged against these numbers: a change that moves a phone
 says so, with the probe's before and after, in its commit.
 
+**Which English.** This fork's English target is Canadian English, the accent of the TSP reference
+speakers (`docs/speech-comparison.md`). The probe numbers below are what the engine does today; the
+vowel references they were calibrated to are still Hillenbrand et al. (1995, American English,
+Michigan), so a vowel that differs from a Canadian target is a Phase 1 item, not a measurement error.
+
 ## The probe
 
 ```sh
