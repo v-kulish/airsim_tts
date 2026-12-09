@@ -2,7 +2,7 @@
 //! English vowels: Hillenbrand, Getty, Clark & Wheeler (1995) means (men / women / children).
 //! That is American English (Michigan). The airsim_tts fork targets Canadian English, the accent of
 //! the TSP reference speakers (docs/speech-comparison.md), and moves vowels toward their measured
-//! values one at a time. Moved so far: none. Each one that moves is listed here with its source, and
+//! values one at a time. Moved so far: /u/ (`EN_CA`, with its source). Each one that moves is listed there, and
 //! has an entry in docs/hill-climb/log.md.
 //! Other cardinal-ish vowels: typical literature values (men), scaled for women/children.
 
@@ -41,8 +41,14 @@ pub struct AccentVowel {
 }
 
 /// Canadian English, the accent of the TSP reference speakers (docs/speech-comparison.md). English
-/// speech uses it unless the plan names another accent. No vowel has moved yet.
-pub const EN_CA: &[AccentVowel] = &[];
+/// speech uses it unless the plan names another accent. A steady target is the speakers' running-speech
+/// median (the TSP report's `F1 x`, `F2 x`, training speakers) plus what `chimera probe` reads as the
+/// vowel's steady value minus its value in /əˈVɑ/ (running speech undershoots: the steady target has to
+/// overshoot by that much to land on the speakers' value in context).
+///   /u/: men 351 / 1555 Hz, women 415 / 1572 Hz; steady - in context -31 / -87 (men) and -32 / -95
+///        (women) Hz, so 320 / 1468 and 383 / 1477. Canadian English /u/ is fronted; the fit's `back`
+///        prior goes from 1.0 to 0.6 for it.
+pub const EN_CA: &[AccentVowel] = &[AccentVowel { ipa: "u", male: [320.0, 1468.0], female: [383.0, 1477.0], height: None, back: Some(0.6) }];
 
 /// The accents that have a table: id and its override rows.
 pub const ACCENTS: &[(&str, &[AccentVowel])] = &[("en-CA", EN_CA)];

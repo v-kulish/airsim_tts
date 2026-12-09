@@ -212,6 +212,15 @@ fn set_names_what_it_cannot_do() {
     }
 }
 
+/// English /u/ is the Canadian one (phase 1): fronted, to the TSP speakers' F2 (men 1555 Hz in running
+/// speech; the steady target is 1468). Before (ea1e935): 1040 Hz steady.
+#[test]
+fn an_english_u_is_fronted() {
+    let steady = formants(&one("ˈu", "u"));
+    assert!((1400.0..=1560.0).contains(&steady[1]), "steady /u/ F2 {} Hz, wanted about 1468", steady[1]);
+    assert!((300.0..=380.0).contains(&steady[0]), "steady /u/ F1 {} Hz, wanted about 320", steady[0]);
+}
+
 /// English /l/ is dark in every position (phase 1): the male /l/'s F2 is within 15 % of Lehiste's
 /// 1050 Hz in an onset and under 900 Hz in a coda (about 755), whatever vowel it sits next to.
 /// Before (ea1e935): onset 1610 Hz, coda 1399 Hz.

@@ -61,6 +61,23 @@ fn every_accent_table_holds_the_vowels_of_its_rows_and_only_vowels_the_shared_ta
     assert!(accent_vowels("xx-XX").is_none());
 }
 
+#[test]
+fn english_u_is_fronted_and_no_other_plan_gets_it() {
+    // Canadian English /u/ (the TSP speakers: F2 1555 Hz men, 1572 women, against the American 997
+    // and 1105 the shared table was calibrated to). Turkish, Russian, Korean... keep the shared /u/.
+    use chimera::anatomy::human::ArticKey::TbX;
+    for (name, body) in [("male", BodyMix::MALE), ("female", BodyMix::FEMALE)] {
+        let shared = vowel_artic("u", body).unwrap().get(TbX).unwrap();
+        let ca = vowel_artic_in("u", body, Some("en-CA")).unwrap().get(TbX).unwrap();
+        assert!(ca > shared + 0.2, "{name}: the tongue body of en-CA /u/ ({ca:.2}) is further forward than the shared one ({shared:.2})");
+        assert_eq!(vowel_artic_in("i", body, Some("en-CA")), vowel_artic("i", body), "{name}: /i/ is not an en-CA vowel");
+    }
+    let segs = [seg("h", None), seg("u", Some(1))];
+    let opts = |english_speech: bool| PlanOptions { body: "male".into(), t0: 0.05, f0: Some(110.0), english_speech, ..Default::default() };
+    let tb_x = |p: &chimera::phonetics::Plan| p.gestures.iter().find(|g| g.label_str() == "u").and_then(|g| g.targets.get(TbX)).unwrap();
+    assert!(tb_x(&plan_utterance(&segs, &opts(true))) > tb_x(&plan_utterance(&segs, &opts(false))) + 0.2, "English speech fronts /u/, other speech does not");
+}
+
 fn seg(ipa: &str, stress: Option<u8>) -> Segment {
     Segment { stress, ..Segment::new(ipa) }
 }

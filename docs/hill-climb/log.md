@@ -2966,3 +2966,47 @@ against -35.0, H1-H2 +0.5 against -4.0. None of these is scored, so no judge was
   `.../2026-12-09-vq1e/`.
 
 Still open: the closure (2-4 kHz, H1-H2), his nasals' levels against his vowels, and `/h/`, which the owner finds weird and too harsh.
+
+## Phase 1, experiment 3: English /u/ is the fronted Canadian one (airsim_tts, 2026-12-09, kept pending the owner's ear and one scored term)
+
+The fork's English target is Canadian English, the accent of the TSP speakers. This moves a vowel toward them: /u/ was
+the American one of Hillenbrand et al. (1995, Michigan): men's F2 997 Hz, and 1040 Hz steady on the engine. The speakers' /u/ is
+fronted: F2 1555 Hz (men) and 1572 Hz (women) in running speech (the TSP report's `F2 u`, training speakers, n = 126 and 140),
+F1 351 and 415 Hz. The synth read 1064 and 1158 Hz there, the largest formant cost the judge had (6.58 and 5.05).
+
+- **The mechanism.** `/u/` is every language's /u/ (Turkish, Russian, Korean share the table), so the change is an accent
+  table, `vowelTargets.en-CA.generated.json`, read first when `english_speech` is set (the commit before). The row is `EN_CA` in
+  `vowel_data.rs`; F3 and the child body come from the shared row and scale factors, the child's from the men's.
+- **The target.** The steady target is the speakers' running value plus the probe's steady-minus-in-context difference
+  (feedback Q1: running speech undershoots, so a steady target equal to the running mean would come out too central).
+  Men: running 351 / 1555, steady − in `əˈuɑ` −31 / −87 on the old /u/, so 320 / 1468. Women: 415 / 1572, −32 / −95: 383 / 1477. The fit's `back`
+  prior goes from 1.0 to 0.6 (a fronted vowel), fitted with `chimera calibrate vowels all --accent en-CA`: male 322 / 1467 / 2249,
+  female 383 / 1477 / 2685, child 419 / 1951 / 3033. **The child's is the men's scaled by 1.33 and nothing measured it**
+  (a Hillenbrand child's /u/ is at 1345); there is no TSP child.
+- **Ruled out.** Entering the speakers' running means as steady targets (feedback Q1: it would come out too central). The
+  difference turned out smaller on the new vowel (steady 1479, in `əˈuɑ` 1462: the old difference came from a back /u/ pulled
+  toward /ɑ/), and the judge reads the vowel a little under the speakers' (1493 against 1555), inside their 5 % spread.
+
+| judge (vq1e → this; the speakers' value is Canadian English) | before | after |
+|---|---|---|
+| male `F2 u`, training (speakers 1555 Hz) | 1059 Hz, cost 6.58 | 1493 Hz, **0.00** |
+| male `F2 u`, held-out (read after deciding) | 1063 Hz, cost 6.53 | 1477 Hz, 0.03 |
+| female `F2 u`, training (1572 Hz) | 1158 Hz, cost 5.05 | 1524 Hz, **0.00** |
+| female `F2 u`, held-out | 1154 Hz, cost 5.11 | 1511 Hz, 0.00 |
+| male `F1 u`, training (351 Hz) | 401 Hz, cost 1.72 | 354 Hz, **0.00** |
+| female `F1 u`, training (415 Hz) | 502 Hz, cost 2.90 | 451 Hz, 0.71 |
+| speakers, training | 0.497 | 0.498 (male 0.285 → 0.288, female 0.709 → 0.709) |
+| scored terms that break | | male `duration j` 0.58 → 1.34, male `duration θ` 0.74 → 1.26 |
+| Whisper, training | 29.14 % | 29.14 % (NO CLEAR CHANGE against 26.82: +2.32, limit +3) |
+
+- **The two breaks.** Both are the aligner's durations of a consonant, not a planned one (the plan's durations are unchanged).
+  My reading of `/j/`, not separated: /ju/ with a fronted /u/ has less to tell the two apart, so the aligner gives /j/ more of
+  the vowel. I did not look at which words carry `duration θ`, and I do not know why it moves.
+- **Overfitting check (feedback Q1).** The held-out speakers read the same: male F2 1063 → 1477 Hz (cost 0.03), female 1154 → 1511 (0.00).
+- **Tests.** `tests/accents.rs`: English speech fronts /u/ and a plan without it does not, and /i/ is not an en-CA vowel;
+  `chimera-cli/tests/probe.rs`: the steady male /u/ is at F2 1400-1560 Hz and F1 300-380 Hz. 468 cargo tests pass and no golden moved
+  (the goldens do not plan with `english_speech`, but the three English-speech cases from the previous commits have no /u/).
+- **Listening.** The whole-voice check is due after every second kept experiment: this is the second since the last one
+  (experiment 2 and this one).
+
+Still open: /æ/, /ɑ/, /ɔ/; `duration j` and `duration θ`; the child's /u/.
