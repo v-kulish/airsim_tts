@@ -222,6 +222,21 @@ fn the_velum_is_open_in_the_middle_of_a_vowel_before_a_coda_nasal() {
     assert!(port("ˈbɛd", "ɛ", "0.5") < 0.01, "not before /d/");
 }
 
+/// English /ɹ/ has the palatal constriction and the lip rounding of the MRI studies (phase 1): its F3 is at or
+/// under 1900 Hz in /əˈɹɑ/ (Espy-Wilson 1992) and the oral constriction is in Alwan et al. 1997's 0.25-0.7 cm2.
+/// Before (ea1e935): F3 2059 Hz, a constriction of 1.1 cm2.
+#[test]
+fn an_english_r_has_a_low_f3_and_a_constriction_in_the_measured_range() {
+    let p = one("əˈɹɑ", "ɹ");
+    let f = formants(&p);
+    assert!(f[2] <= 1900.0, "/ɹ/ F3 {} Hz, wanted 1900 or under (was 2059)", f[2]);
+    assert!(f[2] - f[1] < 600.0, "F3 stays near F2 ({} and {} Hz)", f[1], f[2]);
+    // the narrowest section in the palatal part of the mouth (the lips and the glottis are narrower than a vowel's)
+    let om: Vec<f64> = p["area"]["oralMin"].as_array().unwrap().iter().map(self::f).collect();
+    let palatal = om[6..13].iter().cloned().fold(f64::MAX, f64::min);
+    assert!((0.25..=0.7).contains(&palatal), "the palatal constriction is {palatal:.2} cm2, Alwan et al. measured 0.25-0.7");
+}
+
 /// English /u/ is the Canadian one (phase 1): fronted, to the TSP speakers' F2 (men 1555 Hz in running
 /// speech; the steady target is 1468). Before (ea1e935): 1040 Hz steady.
 #[test]
