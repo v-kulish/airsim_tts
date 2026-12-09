@@ -535,7 +535,9 @@ pub fn plan_timed<'a>(input: impl Iterator<Item = TimedSegment<'a>>, o: &PlanOpt
         }
     }
     for s in segs.iter_mut() {
-        let v = vowel_artic_in(s.ipa, body, accent);
+        // the off-glide of a diphthong keeps the shared table's vowel: /oʊ/ glides toward [u], and the
+        // accent's fronted /u/ made "rose" a monophthong to the owner's ear (whole-voice set 4)
+        let v = vowel_artic_in(s.ipa, body, if s.glide_from { None } else { accent });
         if v.is_some() {
             s.vowel = v;
         } else {

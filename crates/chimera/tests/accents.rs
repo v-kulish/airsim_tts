@@ -78,6 +78,21 @@ fn english_u_is_fronted_and_no_other_plan_gets_it() {
     assert!(tb_x(&plan_utterance(&segs, &opts(true))) > tb_x(&plan_utterance(&segs, &opts(false))) + 0.2, "English speech fronts /u/, other speech does not");
 }
 
+#[test]
+fn a_diphthongs_off_glide_keeps_the_shared_vowel() {
+    // /oʊ/ is planned as [o u]: its glide toward [u] must not take en-CA's fronted /u/ (a fronted off-glide
+    // made "rose" a monophthong to the owner's ear), while a /u/ of its own does
+    use chimera::anatomy::human::ArticKey::TbX;
+    let tb_x = |ipa: &str, label: &str, english_speech: bool| -> f64 {
+        let segs = [seg("ɹ", None), seg(ipa, Some(1)), seg("z", None)];
+        let p = plan_utterance(&segs, &PlanOptions { body: "male".into(), t0: 0.05, f0: Some(110.0), english_speech, ..Default::default() });
+        p.gestures.iter().find(|g| g.label_str() == label).and_then(|g| g.targets.get(TbX)).unwrap_or_else(|| panic!("no {label} gesture"))
+    };
+    let shared_u = vowel_artic("u", BodyMix::MALE).unwrap().get(TbX).unwrap();
+    assert!((tb_x("oʊ", "u", true) - shared_u).abs() < 1e-9, "the off-glide of /oʊ/ is the shared /u/");
+    assert!(tb_x("u", "u", true) > shared_u + 0.2, "a /u/ of its own is the fronted one");
+}
+
 fn seg(ipa: &str, stress: Option<u8>) -> Segment {
     Segment { stress, ..Segment::new(ipa) }
 }
