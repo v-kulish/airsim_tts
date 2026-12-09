@@ -31,7 +31,7 @@ use chimera::phonetics::ipa::{skipped_ipa, tokenize_ipa};
 use chimera::phonetics::planner::{PlanOptions, is_vowel, plan_utterance};
 use chimera::phonetics::vowel_data::VOWELS;
 use chimera::phonetics::{Plan, PlannedSegment, Segment};
-use chimera::voice::human_voice::{HumanVoice, SourcePatch};
+use chimera::voice::human_voice::{HumanVoice, speech_source};
 use serde_json::{Value, json};
 
 /// The first plan segment starts here (s), as in `render speech`.
@@ -354,7 +354,7 @@ impl Measured {
 /// Run the voice through `plan` once and measure each of `picks` at `at` of its segment.
 fn measure(plan: &Plan, body_name: &str, f0: f64, at: f64, picks: &[usize], freqs: &[f64]) -> Result<Vec<Measured>, String> {
     let mut voice = HumanVoice::new(FS, body(body_name)?, 2);
-    voice.set_source(&SourcePatch::f0(f0));
+    voice.set_source(&speech_source(f0));
     voice.schedule(&plan.gestures);
     let mut order: Vec<(f64, usize)> = picks
         .iter()

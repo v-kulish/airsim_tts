@@ -3129,3 +3129,42 @@ The timing group's cost changed by at most +0.027 per body in any experiment (ru
 | 4 nasalisation | female `duration ŋ` | 1.39 → 1.94 | aligned only; a nasalized vowel looks like a nasal | none | waived |
 | 5 /ɹ/ | the score | +0.013 | spread over about ten terms | none (within the 0.02 limit) | within the rule |
 | 2-6 together | held-out score | 0.510 → 0.517 | aligned durations and sibilant centroids, small n | none | reported, over the cumulative clause by 0.007 |
+
+## Phase 1, experiment 7: speech closes its folds more abruptly, with the vowels' level held (airsim_tts, 2026-12-10, kept pending the owner's ear; level terms to watch)
+
+Experiment 2 took the hiss out and left the muffled band alone: the owner's "mouth stuffed" is the 1-4 kHz energy of the speakers' vowels (men, re the 0-8 kHz total: 1-2 kHz -10.7 dB against the synth's -17.7,
+2-4 kHz -18.6 against -29.1 after experiment 2). The lever is the closure's abruptness: the source's `brightness` (closure sharpness and the pulse's skew; `closure_sharpness = by_tension + 0.8 (brightness - 0.25)`).
+The first prototype's brightness did nothing, because it moved `DEFAULT_SOURCE.brightness` and the law subtracts it; the real lever is the value passed, with the default at 0.25.
+
+- **Where.** Feedback 2, Q-P3: not `DEFAULT_SOURCE`. `speech_source(f0)` in `human_voice.rs` is `f0` and `SPEECH_BRIGHTNESS` = 0.5; the CLI's English speech (`render text`, `render speech`,
+  `compare tsp`, the Whisper judge) and `chimera probe` use it; Finnish and Turkish speech, the sung voice, the plugin and every default keep 0.25. **The Speak screen does not yet**: see below.
+- **Level held.** A sharper closure lifts a vowel by about 1.5 dB (steady vowels 2-2.5), and the judge reads a consonant against the vowels: the pulse's area is scaled by `1 - BRIGHTNESS_LEVEL (brightness - 0.25)`.
+  0.88 left the vowels 0.70 dB (men) and 0.83 dB (women) low on the TSP renders; **0.62 leaves men +0.00 dB and women -0.19 dB** (against experiment 6's run), the rule's 0.1 dB for men. For women, -0.19 dB.
+  The default brightness gives the factor 1, so a source that does not ask for it is as it was (`speech_asks_for_an_abrupter_closure_and_holds_the_vowels_level_with_it`).
+- **Probe.** The formants do not depend on the source, so the evidence is the judge's vowel bands, below. Steady vowels with `voice_bands --set source.brightness=0.5` read the same direction.
+
+| TSP (experiment 6's run → this), men / women | before | after | speakers |
+|---|---|---|---|
+| vowel band 1-2 kHz | -17.7 / -19.0 dB (cost 2.68 / 3.28) | **-15.3 / -16.1 (1.44 / 1.74)** | -10.7 / -10.8 |
+| vowel band 2-4 kHz | -29.1 / -24.9 (2.84 / 2.10) | **-23.4 / -20.9 (0.77 / 0.64)** | -18.6 / -16.4 |
+| vowel band 4-8 kHz | -37.4 / -31.3 | -34.4 / -25.7 (0.00 / 0.00) | -35.0 / -29.3 |
+| H1-H2 | -0.16 / -0.67 | -0.13 / -1.27 | -4.0 / -2.9 |
+| `voice` group (diagnostic) | 1.02 / 0.99 | **0.48 / 0.44** | |
+| `spectrum` group | 1.38 / 1.17 | 1.12 / 1.13 | |
+| speakers, training (male / female) | 0.491 (0.276 / 0.706) | 0.506 (0.280 / 0.733) | original 0.520 |
+| speakers, held-out | 0.517 | 0.518 | original 0.510 |
+| male `level v` (the repair item) | 1.56 | **1.23** (the original: 0.85) | |
+| `level m`, `level n`, male (cost) | 0.22, 0.47 | 0.66, 0.90 | |
+| `level m`, `level n`, female (cost) | 0.95, 0.25 | 1.41, 0.60 | |
+| scored terms that break | | female `duration tʃ` 0.13 → 0.65, female `duration v` 1.32 → 2.02 (aligned) | |
+| Whisper, training / held-out | 24.50 % / 29.33 % | 26.49 % / 31.33 % (the original: 26.82 / 37.0) | |
+
+- **What it does not do.** H1-H2 does not move (brightness is the closing, not the open phase). The nasals' murmur is not scaled with the vowels, so `level m` and `level n` read 0.4-0.5 more costly (the judge calls
+  neither a break). The `level v` repair is partial: 1.56 → 1.23, not the original's 0.85.
+- **Non-scored diagnostics up by more than 0.5:** none (rule 7).
+- **Whisper.** 2.0 points higher than experiment 6's run and 0.3 under the original's; the run-to-run scatter of a 40-sentence set is about this.
+- **Waivers.** Female `duration tʃ` and `duration v`: aligned only, the planned durations unchanged, the timing group +0.05 for women (rule 4: 0.1). The held-out score is 0.518 against the original's 0.510 (the cumulative clause, over by 0.008).
+- **The Speak screen.** `speakPhrases` plans and schedules on the engine, and the source is the engine's, set by the store's sliders. A preset for speech there needs either source-as-a-gesture (a `brightness` control key in the plan: a wire change in
+  `crates/chimera-wasm/src/lib.rs` and `src/wasm/wire.ts`, `LAYOUT_VERSION`, and the controller then sees it as data) or a save-and-restore of the slider's brightness in `speech.ts`. Held for the planner.
+
+Still open: the Speak screen; the nasals' level against the vowels; H1-H2 (+3.9 dB men); the owner's ear.

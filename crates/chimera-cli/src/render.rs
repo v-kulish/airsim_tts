@@ -27,7 +27,7 @@ use chimera::phonetics::syllables::{Lang, lyrics_in, lyrics_to_syllables};
 use chimera::phonetics::finnish;
 use chimera::phonetics::turkish;
 use chimera::phonetics::{Intonation, Plan, Syllable};
-use chimera::voice::human_voice::{HumanVoice, SCOPE_POINTS, SourcePatch, VoiceTelemetry};
+use chimera::voice::human_voice::{HumanVoice, SCOPE_POINTS, SourcePatch, VoiceTelemetry, speech_source};
 use std::io::Read;
 use std::time::Instant;
 
@@ -223,7 +223,8 @@ fn say_phrases(phrases: &[Phrase], body_name: &str, english_speech: bool) -> Res
         })
         .collect();
     let mut voice = HumanVoice::new(FS, b, 2);
-    voice.set_source(&SourcePatch::f0(f0));
+    // English speech has a speaking voice's source; other languages keep the default one
+    voice.set_source(&if english_speech { speech_source(f0) } else { SourcePatch::f0(f0) });
     let inputs: Vec<PhraseInput> = phrases
         .iter()
         .map(|p| PhraseInput {

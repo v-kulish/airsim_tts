@@ -78,6 +78,24 @@ pub const VIBRATORY_AREA: f64 = 0.17;
 /// 0.3, as far as his flow can fall (a woman's peak flow is 0.55-0.72 of his, `her_folds_pass_less_air_than_his`), and left alone where the gap is a woman's.
 pub const GAP_LEVEL: f64 = 0.2;
 
+/// The closure abruptness of speech, on `VoiceSource::brightness`' scale (the default, 0.25, leaves it to
+/// `tension`). The TSP speakers' stressed vowels carry 8-9 dB more at 1-4 kHz than the synth's (men: 1-2 kHz
+/// -10.7 against -19.9 dB re the 0-8 kHz total, 2-4 kHz -18.6 against -26.2): the muffled sound the owner hears.
+/// An abrupter closure is what lifts it (`voice_bands`: 0.25 -> 0.5 gives +2.8 dB at 1-2 kHz and +5.4 dB at 2-4
+/// kHz on /ɑ/). The default stays at 0.25 for everything that is not speech (the owner cares only about speech;
+/// the plugin and the sung voice keep today's source), so speech asks for its own: `speech_source`.
+pub const SPEECH_BRIGHTNESS: f64 = 0.5;
+
+/// How much of the vowels' level an abrupter closure gives back: the pulse's area is scaled by
+/// 1 - `BRIGHTNESS_LEVEL` (brightness - the default). A sharper closure lifts a vowel by about 2 dB
+/// when brightness goes from 0.25 to 0.5, and the judge reads a consonant's level against the vowels'.
+pub const BRIGHTNESS_LEVEL: f64 = 0.62;
+
+/// The source a speaking voice starts from: `f0` and speech's closure abruptness.
+pub fn speech_source(f0: f64) -> SourcePatch {
+    SourcePatch { f0: Some(f0), brightness: Some(SPEECH_BRIGHTNESS), ..Default::default() }
+}
+
 /// Vocal effort from the lung pressure (cmH₂O). The folds read 0.8 less than the lungs while the
 /// lungs' port took its share, so `(lungs − 3)/10` was this law on the same folds' pressure. The port's fix
 /// moves neither the folds' pressure nor their effort (hill-climb log, experiment 32).
@@ -419,7 +437,7 @@ impl HumanVoice {
         let k2 = self.airway.body.scale * self.airway.body.scale;
         // the pulse's peak area is the vibrating fold's length by how far its edge swings
         let body = self.airway.body;
-        g.amplitude = VIBRATORY_AREA * (1.0 - GAP_LEVEL * (1.0 - body.gap)) * body.fold_length * body.scale * (if s.voiced { 1.0 } else { 0.0 });
+        g.amplitude = VIBRATORY_AREA * (1.0 - GAP_LEVEL * (1.0 - body.gap)) * (1.0 - BRIGHTNESS_LEVEL * (s.brightness - DEFAULT_SOURCE.brightness)) * body.fold_length * body.scale * (if s.voiced { 1.0 } else { 0.0 });
         // A source change in the middle of a scored note keeps what the score has put on the
         // abduction, the vibrato and the effort (the control step sets them again): dropping them
         // until that step made a stream of changes (aftertouch) crackle.

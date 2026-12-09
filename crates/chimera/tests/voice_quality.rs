@@ -62,3 +62,23 @@ fn a_male_vowels_level_is_what_it_was() {
     let db = 20.0 * ((w.iter().map(|s| (*s as f64).powi(2)).sum::<f64>() / w.len() as f64).sqrt()).log10();
     assert!((-20.3..=-17.3).contains(&db), "/ɑ/ reads {db:.1} dBFS, was -18.8 on ea1e935");
 }
+
+#[test]
+fn speech_asks_for_an_abrupter_closure_and_holds_the_vowels_level_with_it() {
+    use chimera::voice::human_voice::{BRIGHTNESS_LEVEL, DEFAULT_SOURCE, SPEECH_BRIGHTNESS, speech_source};
+    let p = speech_source(110.0);
+    assert_eq!((p.f0, p.brightness), (Some(110.0), Some(SPEECH_BRIGHTNESS)));
+    assert!(SPEECH_BRIGHTNESS > DEFAULT_SOURCE.brightness);
+    // the default source is what it was: its pulse is the area times the gap's hold, with no brightness factor
+    let mut v = HumanVoice::new(FS, BODY_FEMALE, 2);
+    v.set_source(&SourcePatch::f0(200.0));
+    let default_area = v.glottis.params.amplitude;
+    v.set_source(&speech_source(200.0));
+    let speech_area = v.glottis.params.amplitude;
+    let want = 1.0 - BRIGHTNESS_LEVEL * (SPEECH_BRIGHTNESS - DEFAULT_SOURCE.brightness);
+    assert!((speech_area / default_area - want).abs() < 1e-9, "the speech pulse is {:.3} of the default's, wanted {want:.3}", speech_area / default_area);
+    // and the closure is sharper
+    let mut d = HumanVoice::new(FS, BODY_FEMALE, 2);
+    d.set_source(&SourcePatch::f0(200.0));
+    assert!(v.glottis.params.closure_sharpness > d.glottis.params.closure_sharpness + 0.1);
+}
