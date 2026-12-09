@@ -7,6 +7,7 @@ mod calibrate;
 mod compare;
 mod diagnose;
 mod js;
+mod probe;
 mod render;
 mod wav;
 
@@ -31,7 +32,10 @@ usage: chimera <command> [args] [--float]
   syllables      \"lyrics\" [en|tr|fi]  (what the language front ends read: one JSON syllable per sung
                  note; tr/fi read Latin script as Turkish or Finnish)
   diagnose       [outdir]
-  compare csd    [csd-dir] [outdir] [--songs a|b|all|en001a,…] [--body female] [--jobs n]
+  probe          \"ipa\" [--seg all|index|symbol] [--at 0..1] [--body male|female|child] [--full] [--json] [--list]
+                 (a phone's posture, area function, formants and antiresonances from the engine itself,
+                 at a planned segment's midpoint; --inventory: every vowel and consonant in /əˈCɑ/)
+  compare csd   [csd-dir] [outdir] [--songs a|b|all|en001a,…] [--body female] [--jobs n]
                  [--against earlier/score.json]  (score.json: distance to the singer, and the verdict)
   compare tsp    [tsp-dir] [outdir] [--speakers FA,MA,…] [--jobs n] [--dump]
                  [--against earlier/score.json]  (distance to 23 real speakers, phone by phone)
@@ -121,6 +125,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
         ["compare", "csd", ..] => compare::csd(&ctx, &args[2..]),
         ["compare", "tsp", ..] => compare::tsp::run(&ctx, &args[2..]),
         ["diagnose", ..] => diagnose::run(&ctx, &args[1..]),
+        ["probe", ..] => probe::run(&args[1..]),
         ["syllables", text] => {
             let lang = match args.get(2).map(String::as_str) {
                 None | Some("en") => Lang::En,
