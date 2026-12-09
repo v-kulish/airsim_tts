@@ -3175,3 +3175,28 @@ The first prototype's brightness did nothing, because it moved `DEFAULT_SOURCE.b
   `crates/chimera-wasm/src/lib.rs` and `src/wasm/wire.ts`, `LAYOUT_VERSION`, and the controller then sees it as data) or a save-and-restore of the slider's brightness in `speech.ts`. Held for the planner.
 
 Still open: the Speak screen; the nasals' level against the vowels; H1-H2 (+3.9 dB men); the owner's ear.
+
+## Phase 1, experiment 8: English /æ/ is the Canadian one (airsim_tts, 2026-12-10, kept pending the owner's ear)
+
+The fork's English target is Canadian English, the accent of the TSP speakers. /æ/ was Hillenbrand et al.'s (1995, Michigan): men's 640 / 1760 Hz, women's 669 / 2349.
+The speakers' running-speech values (the TSP report, training, n = 237 and 256): **men 658 / 1441 Hz, women 859 / 1762**; the synth read 617 / 1726 and 682 / 2223 there (F2 costs 2.37 and 3.34, women's F1 2.35).
+
+- **Target** (feedback Q1: running value + the probe's steady-minus-in-context difference): men +5 / +14 Hz → steady 663 / 1455; women +11 / +58 → 870 / 1820. `back` prior 0.15 → 0.35 (further back than the American vowel).
+  In `EN_CA`, fitted with `calibrate vowels all --accent en-CA --missing` (the /u/ entry unchanged, checked): male 659 / 1477 / 2445, female 810 / 1803 / 2938 (F1 short of the 870 target by 7 %: the jaw at 1.6 and the lips at their limit), child 852 / 1959 (the men's scaled; unsourced).
+- **Ruled out.** Nothing tried: the context differences are small for /æ/ (5-58 Hz), so the running value is the steady one to within the fit.
+
+| judge (experiment 7's run → this) | before | after |
+|---|---|---|
+| male `F2 æ`, training / held-out (speakers 1441 Hz) | 1726 / 1728 Hz, cost 2.37 / 2.38 | 1492 / 1493 Hz, **0.00 / 0.00** |
+| female `F2 æ`, training / held-out (1762 Hz) | 2223 / 2223 Hz, 3.34 / 3.34 | 1823 / 1825 Hz, **0.00 / 0.00** |
+| female `F1 æ`, training / held-out (859 Hz) | 682 / 686 Hz, 2.35 / 2.26 | 806 / 804 Hz, **0.00 / 0.00** |
+| male `F1 æ` (658 Hz) | 617 Hz, 0.00 | 644 Hz, 0.00 |
+| speakers, training (male / female) | 0.506 (0.280 / 0.733) | 0.511 (0.295 / 0.728), original 0.520 |
+| speakers, held-out | 0.518 | **0.496**, original 0.510 |
+| timing group, male / female | 0.232 / 0.415 | 0.229 / 0.407 |
+| scored terms near a break | | male `duration ŋ` 0.03 → 0.51, `duration tʃ` 0.00 → 0.40 (aligned; the judge's verdict: NO CLEAR CHANGE) |
+| non-scored terms up by more than 0.5 | | none |
+| Whisper, training / held-out | 26.49 % / 31.33 % | 25.50 % / 29.67 % (the original: 26.82 / 37.0) |
+
+- **Held-out.** The held-out speakers read the same as the training ones, so the target was not fitted to the judge; the cumulative held-out score is now **below** the original's (0.496 against 0.510) for the first time since experiment 3.
+- **Tests.** `chimera-cli/tests/probe.rs`: the steady male /æ/ is at F2 1400-1530 Hz and F1 620-700 Hz. 475 cargo tests pass; no golden moved (none plans /æ/ with `english_speech`).

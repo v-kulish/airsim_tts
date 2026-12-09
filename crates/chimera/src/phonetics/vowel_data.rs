@@ -48,7 +48,13 @@ pub struct AccentVowel {
 ///   /u/: men 351 / 1555 Hz, women 415 / 1572 Hz; steady - in context -31 / -87 (men) and -32 / -95
 ///        (women) Hz, so 320 / 1468 and 383 / 1477. Canadian English /u/ is fronted; the fit's `back`
 ///        prior goes from 1.0 to 0.6 for it.
-pub const EN_CA: &[AccentVowel] = &[AccentVowel { ipa: "u", male: [320.0, 1468.0], female: [383.0, 1477.0], height: None, back: Some(0.6) }];
+///   /æ/: men 658 / 1441 Hz, women 859 / 1762 Hz (the TSP report's `F1 æ`, `F2 æ`); steady - in context +5 / +14 (men)
+///        and +11 / +58 (women) Hz, so 663 / 1455 and 870 / 1820. Hillenbrand's are 640 / 1760 and 669 / 2349: the speakers'
+///        is further back, and the women's more open. The fit's `back` prior goes from 0.15 to 0.35.
+pub const EN_CA: &[AccentVowel] = &[
+    AccentVowel { ipa: "u", male: [320.0, 1468.0], female: [383.0, 1477.0], height: None, back: Some(0.6) },
+    AccentVowel { ipa: "æ", male: [663.0, 1455.0], female: [870.0, 1820.0], height: None, back: Some(0.35) },
+];
 
 /// The accents that have a table: id and its override rows.
 pub const ACCENTS: &[(&str, &[AccentVowel])] = &[("en-CA", EN_CA)];

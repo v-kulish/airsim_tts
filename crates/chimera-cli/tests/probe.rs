@@ -237,6 +237,15 @@ fn an_english_r_has_a_low_f3_and_a_constriction_in_the_measured_range() {
     assert!((0.25..=0.7).contains(&palatal), "the palatal constriction is {palatal:.2} cm2, Alwan et al. measured 0.25-0.7");
 }
 
+/// English /æ/ is the Canadian one (phase 1): the TSP speakers' F2 1441 Hz (men) in running speech, a steady target of 1455.
+/// Before (ea1e935): 1706 Hz steady.
+#[test]
+fn an_english_ae_is_further_back_than_the_american_one() {
+    let steady = formants(&one("ˈæ", "æ"));
+    assert!((1400.0..=1530.0).contains(&steady[1]), "steady /æ/ F2 {} Hz, wanted about 1455 (1706 before)", steady[1]);
+    assert!((620.0..=700.0).contains(&steady[0]), "steady /æ/ F1 {} Hz, wanted about 663", steady[0]);
+}
+
 /// English /u/ is the Canadian one (phase 1): fronted, to the TSP speakers' F2 (men 1555 Hz in running
 /// speech; the steady target is 1468). Before (ea1e935): 1040 Hz steady.
 #[test]
