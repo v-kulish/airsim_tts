@@ -51,6 +51,32 @@ const VOICED_FRICATIVE_OPENING: f64 = 0.09;
 /// this reads about their level (hill-climb log, experiment 24).
 const DH_OPENING: f64 = 0.035;
 
+/// English /l/ is dark in every position, in Canadian English too (Lehiste 1964, as summarised in
+/// Frontiers in Psychology 5:288: men's F2 about 1050 Hz in an onset, 755 Hz in a coda). The cause
+/// (Sproat & Fujimura 1993, x-ray microbeam): an English /l/ is two gestures, a tongue-tip contact
+/// and a tongue-dorsum retraction toward the velum, and in a coda the dorsal one comes first. A
+/// dorsal gesture of its own, on top of the tip's, is the same two gestures. `tb_x` and `tb_y` are
+/// the dorsum's place, calibrated so that `chimera probe` reads those F2 in /əˈlɑ/ and /əˈɑɫ/.
+/// `lead` is how long before the tip's span the dorsum starts moving: none in an onset, and in a
+/// coda enough to get there before the tip's contact. Sproat & Fujimura give the order, not a
+/// duration, so the coda's lead is a plain assumption (a tongue body's rise takes about 40 ms at
+/// `ARTIC_SPECS`' speed) that `an_english_coda_l_leads_with_its_dorsum` pins. English speech only:
+/// Russian and Turkish also say /ɫ/, and sung English keeps its /l/.
+struct DarkL {
+    tb_x: f64,
+    tb_y: f64,
+    lead: f64,
+}
+const DARK_L_ONSET: DarkL = DarkL { tb_x: 1.55, tb_y: 6.0, lead: 0.0 };
+const DARK_L_CODA: DarkL = DarkL { tb_x: 1.18, tb_y: 6.2, lead: 0.035 };
+/// the dorsal gesture's ramps (s), as a body-only consonant's
+const DARK_L_RAMP: f64 = 0.03;
+/// The dorsum is heavy: it leaves for the vowel late, so its gesture ends this much before the
+/// /l/'s span for the formants to be back at the vowel's by the span's end. Without it the aligned
+/// /l/ came out 14 ms longer in an onset and 8 ms in a coda (TSP, `duration l` 0.80 → 1.02). It is
+/// the release latency that `oral_gestures_into` already measured for the body-only consonants.
+const DARK_L_RELEASE: f64 = 0.034;
+
 const VOWEL_KEYS: [ArticKey; 9] = [ArticKey::TbX, ArticKey::TbY, ArticKey::Jaw, ArticKey::LipAp, ArticKey::LipProt, ArticKey::LipWidth, ArticKey::Root, ArticKey::Larynx, ArticKey::TtCurl];
 
 /// One calibrated vowel of `vowelTargets.generated.json`.
@@ -68,6 +94,17 @@ pub type VowelTable = BTreeMap<String, BTreeMap<String, VowelTarget>>;
 pub fn vowel_table() -> &'static VowelTable {
     static T: OnceLock<VowelTable> = OnceLock::new();
     T.get_or_init(|| serde_json::from_str(include_str!("vowelTargets.generated.json")).expect("vowelTargets.generated.json"))
+}
+
+/// An accent's vowel table (`vowelTargets.<id>.generated.json`, parsed once): the vowels that accent
+/// says differently from the shared table, fitted by `chimera calibrate vowels --accent <id>`.
+/// `None` for an id with no table.
+pub fn accent_table(accent: &str) -> Option<&'static VowelTable> {
+    static EN_CA: OnceLock<VowelTable> = OnceLock::new();
+    match accent {
+        "en-CA" => Some(EN_CA.get_or_init(|| serde_json::from_str(include_str!("vowelTargets.en-CA.generated.json")).expect("vowelTargets.en-CA.generated.json"))),
+        _ => None,
+    }
 }
 
 /// Diphthongs and r-coloured vowels expand to vowel sequences. American /eɪ oʊ/ glide toward
@@ -187,22 +224,34 @@ pub fn is_vowel(ipa: &str, body: BodyMix) -> bool {
 /// The calibrated articulation of a vowel for a body: between presets, the presets' calibrated
 /// articulations blended by the body's weights.
 pub fn vowel_artic(ipa: &str, body: BodyMix) -> Option<ArticPatch> {
+    vowel_artic_in(ipa, body, None)
+}
+
+/// [`vowel_artic`] in an accent: the accent's table is read first, and the shared one answers for
+/// every vowel the accent does not say differently.
+pub fn vowel_artic_in(ipa: &str, body: BodyMix, accent: Option<&str>) -> Option<ArticPatch> {
+    vowel_artic_from(ipa, body, accent.and_then(accent_table))
+}
+
+/// [`vowel_artic_in`] with the accent's table in hand (for a table that is not shipped).
+pub fn vowel_artic_from(ipa: &str, body: BodyMix, accent: Option<&VowelTable>) -> Option<ArticPatch> {
     if let Some(b) = body.preset() {
-        return preset_vowel_artic(ipa, b);
+        return preset_vowel_artic(ipa, b, accent);
     }
     let w = body.weights();
     let mut parts = [(0.0, ArticPatch::default()); 3];
     for (i, (b, wi)) in w.iter().enumerate() {
         if *wi > 0.0 {
-            parts[i] = (*wi, preset_vowel_artic(ipa, *b)?);
+            parts[i] = (*wi, preset_vowel_artic(ipa, *b, accent)?);
         }
     }
     Some(ArticPatch::blend(&parts))
 }
 
-fn preset_vowel_artic(ipa: &str, body: BodyName) -> Option<ArticPatch> {
+fn preset_vowel_artic(ipa: &str, body: BodyName, accent: Option<&VowelTable>) -> Option<ArticPatch> {
     let t = vowel_table();
-    let v = t.get(body.as_str()).and_then(|b| b.get(ipa)).or_else(|| t.get("male").and_then(|m| m.get(ipa)))?;
+    let own = accent.and_then(|a| a.get(body.as_str())).and_then(|b| b.get(ipa));
+    let v = own.or_else(|| t.get(body.as_str()).and_then(|b| b.get(ipa))).or_else(|| t.get("male").and_then(|m| m.get(ipa)))?;
     let mut out = ArticPatch::default();
     for k in VOWEL_KEYS {
         if let Some(x) = v.artic.get(k) {
@@ -227,6 +276,7 @@ fn preset_vowel_artic(ipa: &str, body: BodyName) -> Option<ArticPatch> {
 /// Parse the vowel and consonant tables now (so nothing initialises lazily on the audio thread).
 pub fn init() {
     vowel_table();
+    accent_table("en-CA");
     super::inventory::init();
 }
 
@@ -255,9 +305,15 @@ pub struct PlanOptions {
     /// fit short notes. Speech and live notes leave it unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sung: Option<bool>,
-    /// English speech or plain IPA Speak input: contextual aspiration and weak-vowel timing.
+    /// English speech or plain IPA Speak input: contextual aspiration and weak-vowel timing, the
+    /// dark /l/, and (unless `accent_id` says otherwise) the Canadian English vowels.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub english_speech: bool,
+    /// The accent whose vowel table is read before the shared one (`accent_table`): "en-CA". Unset,
+    /// English speech uses "en-CA" and everything else the shared table alone. (Not `accent`, which
+    /// is the pitch excursion.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accent_id: Option<String>,
 }
 
 /// JS truthiness of an optional number (`if (s.f0)`: 0 and NaN are false).
@@ -367,6 +423,17 @@ fn trill_open(closed: &ArticPatch) -> ArticPatch {
 
 /// velum port area (cm²) of a nasalized vowel, and the ramps of its lowering and raising (s)
 const NASAL_VOWEL_PORT: f64 = 0.3;
+/// How much of the vowel before an English coda nasal the velum is open for (the share of its span), at
+/// `NASAL_VOWEL_PORT`: American English vowels usually have some velum lowering before a nasal
+/// consonant, most extensively when the vowel and the nasal share a syllable, and for many speakers
+/// through the whole vowel (Beddor et al. 2013, J. Acoust. Soc. Am. 133, citing Krakow 1999, Cohn
+/// 1990, Beddor 2009). The speaker whose tokens made their
+/// stimuli had nasalization over 80 % of the vowel in the early condition (101 of 128 ms before /nt/,
+/// 137 of 173 ms before /nd/, Table I) and 40 % in the late one. 0.6, the middle, is an assumption: they
+/// give two points, not a distribution, and no velum measure of the TSP speakers exists. Before this the
+/// velum opened for the last 20 ms of the vowel (0.31 cm² at 90 % of it, none at 70 %). A language and a
+/// dialect will set it (Phase 5's `TimingProfile`).
+const NASAL_ANTICIPATION: f64 = 0.6;
 const NASAL_VOWEL_RAMP: f64 = 0.04;
 
 #[derive(Clone, Copy)]
@@ -443,6 +510,8 @@ pub fn plan_utterance(input: &[Segment], o: &PlanOptions) -> Plan {
 pub fn plan_timed<'a>(input: impl Iterator<Item = TimedSegment<'a>>, o: &PlanOptions, gestures: &mut Vec<Gesture>, mut planned: Option<&mut Vec<PlannedSegment>>) -> Timing {
     let rate = o.rate.unwrap_or(1.0);
     let body = o.body;
+    let english = o.english_speech && o.sung != Some(true) && o.open_end != Some(true);
+    let accent: Option<&str> = o.accent_id.as_deref().or(if english { Some("en-CA") } else { None });
     // what this call adds, for the speaking rate's shortening below
     let first_gesture = gestures.len();
     // expand diphthongs into two vowel targets sharing the duration
@@ -466,7 +535,9 @@ pub fn plan_timed<'a>(input: impl Iterator<Item = TimedSegment<'a>>, o: &PlanOpt
         }
     }
     for s in segs.iter_mut() {
-        let v = vowel_artic(s.ipa, body);
+        // the off-glide of a diphthong keeps the shared table's vowel: /oʊ/ glides toward [u], and the
+        // accent's fronted /u/ made "rose" a monophthong to the owner's ear (whole-voice set 4)
+        let v = vowel_artic_in(s.ipa, body, if s.glide_from { None } else { accent });
         if v.is_some() {
             s.vowel = v;
         } else {
@@ -583,6 +654,18 @@ pub fn plan_timed<'a>(input: impl Iterator<Item = TimedSegment<'a>>, o: &PlanOpt
                     oral_gestures_into(&rel, &rel.targets, js_max(t0, split - 0.015), t1, 1.4, def.ipa, gestures);
                 }
             }
+            // English /l/ (onset) and /ɫ/ (coda): the tip's contact and the lateral channel as ever, and
+            // the dorsum's retraction as its own gesture (`DarkL`)
+            Manner::Lateral if english && (def.ipa == "l" || def.ipa == "ɫ") => {
+                let dark = if def.ipa == "ɫ" { &DARK_L_CODA } else { &DARK_L_ONSET };
+                let mut tip = def.targets;
+                tip.values[ArticKey::TbX.index()] = None;
+                tip.values[ArticKey::TbY.index()] = None;
+                add_oral(&tip, t0, t1, 1.3, def.ipa);
+                // starts with the tip's (the 8 ms an approximant's gesture leads its span by), earlier by `lead`
+                let a = t0 - 0.008 - dark.lead;
+                gestures.push(Gesture::new(a, js_max(a + 0.04, t1 - DARK_L_RELEASE), DARK_L_RAMP, DARK_L_RAMP, 40.0, one(ArticKey::TbX, dark.tb_x).with(ArticKey::TbY, dark.tb_y)).label(def.ipa));
+            }
             Manner::Fricative | Manner::Approximant | Manner::Lateral => add_oral(&def.targets, t0, t1, 1.3, def.ipa),
             Manner::Glottal | Manner::Vowel => {}
         }
@@ -596,6 +679,11 @@ pub fn plan_timed<'a>(input: impl Iterator<Item = TimedSegment<'a>>, o: &PlanOpt
             let before_voiced_stop = segs.get(i + 1).and_then(|n| n.def.as_ref()).is_some_and(|d| d.manner == Manner::Stop && d.voicing == Voicing::Voiced);
             let seal = if before_voiced_stop { t1 - 0.005 } else { t1 - 0.02 };
             gestures.push(Gesture::new(t0 - 0.02, seal, 0.05, 0.03, 4.0, one(ArticKey::Velum, 0.45)).label("velum"));
+            // an English coda nasal: the velum opens early in the vowel before it, to the nasal vowel's port
+            if english && !next_vowel && i > 0 && segs[i - 1].vowel.is_some() {
+                let lead = NASAL_ANTICIPATION * (times[i - 1].t1 - times[i - 1].t0);
+                gestures.push(Gesture::new(t0 - lead, t0, 0.5 * lead, 0.03, 4.0, one(ArticKey::Velum, NASAL_VOWEL_PORT)).label("velum"));
+            }
         }
         // phonation
         let k2 = 1.0; // abduction is body-scaled in the voice

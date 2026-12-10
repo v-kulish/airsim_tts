@@ -197,6 +197,9 @@ export interface PlanOptions {
   sung?: boolean;
   /** contextual aspiration and weak-vowel timing for English speech or plain IPA Speak input */
   englishSpeech?: boolean;
+  /** the accent whose vowel table is read before the shared one ("en-CA"); unset, English speech
+   *  uses "en-CA" and everything else the shared table. (Not `accent`: that is the pitch excursion.) */
+  accentId?: string;
 }
 
 export function planUtterance(segments: Segment[], options: PlanOptions): Plan {

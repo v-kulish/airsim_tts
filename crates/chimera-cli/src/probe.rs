@@ -24,14 +24,14 @@ use crate::{FS, body};
 use chimera::airway::frequency::{Peak, find_peaks, transfer_function};
 use chimera::airway::network::LinearElements;
 use chimera::anatomy::human::{ArticKey, BodyMix, N_ARTIC};
-use chimera::control::score::activation;
+use chimera::control::score::{ControlKey, activation};
 use chimera::math::{js_max, log10};
 use chimera::phonetics::inventory::consonant_symbols;
 use chimera::phonetics::ipa::{skipped_ipa, tokenize_ipa};
 use chimera::phonetics::planner::{PlanOptions, is_vowel, plan_utterance};
 use chimera::phonetics::vowel_data::VOWELS;
 use chimera::phonetics::{Plan, PlannedSegment, Segment};
-use chimera::voice::human_voice::{HumanVoice, SourcePatch};
+use chimera::voice::human_voice::{HumanVoice, speech_source};
 use serde_json::{Value, json};
 
 /// The first plan segment starts here (s), as in `render speech`.
@@ -140,17 +140,21 @@ struct Opts {
     list: bool,
     inventory: bool,
     jobs: usize,
+    /// targets forced onto the picked segment's gestures before measuring (a what-if)
+    set: Vec<(ControlKey, f64)>,
 }
 
 const USAGE: &str = "\
 usage: chimera probe \"<ipa>\" [--seg all|<index>|<symbol>] [--nth n] [--at 0..1] [--body male|female|child]
-                              [--f0 hz] [--step hz] [--fmax hz] [--full] [--json] [--list]
+                              [--f0 hz] [--step hz] [--fmax hz] [--set key=value,...] [--full] [--json] [--list]
        chimera probe --inventory [--body male|female|child] [--jobs n] [--json]
 
   --seg    the planned segment(s) to measure: all (default), an index, or a symbol (first match; --nth picks a later one)
   --at     where in the segment to measure, 0 = start, 1 = end (default 0.5, the midpoint)
   --full   also print the posture, the active gestures and the area function
   --list   print the planned segments and their times, and measure nothing
+  --set    a what-if: force these control targets (tbX=1.8,root=-0.6) onto the picked segment's gestures before
+           measuring; a key the gesture does not define is added. Repeatable. Not with --inventory
   --step   frequency grid step (Hz, default 4); --fmax its top (Hz, default 8000)
   --inventory  every vowel and consonant of the inventory, each in /əˈCɑ/, as markdown tables (or JSON)";
 
@@ -168,6 +172,7 @@ fn parse(a: &[String]) -> Result<Opts, String> {
         list: false,
         inventory: false,
         jobs: std::thread::available_parallelism().map_or(1, |n| n.get()),
+        set: Vec::new(),
     };
     let (mut seg, mut nth) = (None::<String>, 0usize);
     let mut f0 = None::<f64>;
@@ -187,6 +192,7 @@ fn parse(a: &[String]) -> Result<Opts, String> {
             "--step" => o.step = number(value(&mut i, "--step")?, "--step")?,
             "--fmax" => o.fmax = number(value(&mut i, "--fmax")?, "--fmax")?,
             "--jobs" => o.jobs = number(value(&mut i, "--jobs")?, "--jobs")? as usize,
+            "--set" => o.set.extend(parse_set(&value(&mut i, "--set")?)?),
             "--json" => o.json = true,
             "--full" => o.full = true,
             "--list" => o.list = true,
@@ -225,10 +231,47 @@ fn parse(a: &[String]) -> Result<Opts, String> {
         if !o.ipa.is_empty() {
             return Err(format!("--inventory takes no IPA text\n\n{USAGE}"));
         }
+        if !o.set.is_empty() {
+            return Err(format!("--set changes one planned segment; --inventory has none\n\n{USAGE}"));
+        }
     } else if o.ipa.is_empty() {
         return Err(USAGE.to_string());
     }
     Ok(o)
+}
+
+/// `tbX=1.8,root=-0.6` → control keys and values.
+fn parse_set(s: &str) -> Result<Vec<(ControlKey, f64)>, String> {
+    s.split(',')
+        .map(|kv| {
+            let (k, v) = kv.split_once('=').ok_or_else(|| format!("--set {kv:?}: write key=value"))?;
+            let key = ControlKey::from_name(k.trim()).ok_or_else(|| format!("--set: {k:?} is not a control key (the posture lines of --full name them)"))?;
+            let x = v.trim().parse::<f64>().ok().filter(|x| x.is_finite()).ok_or_else(|| format!("--set {k}: {v:?} is not a number"))?;
+            Ok((key, x))
+        })
+        .collect()
+}
+
+/// Put `set` into every gesture of a picked segment: the ones labelled with its symbol that overlap
+/// it. A key the gesture did not define is added, so a what-if can give /l/ a tongue body.
+fn force(plan: &mut Plan, picks: &[usize], set: &[(ControlKey, f64)]) -> Result<(), String> {
+    for &i in picks {
+        let (sym, t0, t1) = {
+            let s = &plan.segments[i];
+            (s.ipa.clone(), s.t0, s.t1)
+        };
+        let mut n = 0;
+        for g in plan.gestures.iter_mut().filter(|g| g.label_str() == sym && g.t0 < t1 && g.t1 > t0) {
+            for &(k, x) in set {
+                g.targets.set(k, x);
+            }
+            n += 1;
+        }
+        if n == 0 {
+            return Err(format!("--set: no gesture labelled {sym:?} overlaps segment {i}"));
+        }
+    }
+    Ok(())
 }
 
 /// The utterance the way `render speech` plans it.
@@ -311,7 +354,7 @@ impl Measured {
 /// Run the voice through `plan` once and measure each of `picks` at `at` of its segment.
 fn measure(plan: &Plan, body_name: &str, f0: f64, at: f64, picks: &[usize], freqs: &[f64]) -> Result<Vec<Measured>, String> {
     let mut voice = HumanVoice::new(FS, body(body_name)?, 2);
-    voice.set_source(&SourcePatch::f0(f0));
+    voice.set_source(&speech_source(f0));
     voice.schedule(&plan.gestures);
     let mut order: Vec<(f64, usize)> = picks
         .iter()
@@ -529,7 +572,7 @@ pub fn run(a: &[String]) -> Result<(), String> {
     for line in skipped_ipa(&o.ipa).warnings() {
         eprintln!("warning: {line}");
     }
-    let plan = plan(&o.ipa, &o.body, o.f0);
+    let mut plan = plan(&o.ipa, &o.body, o.f0);
     if plan.segments.is_empty() {
         return Err(format!("{:?} plans no segments", o.ipa));
     }
@@ -544,6 +587,7 @@ pub fn run(a: &[String]) -> Result<(), String> {
         return Ok(());
     }
     let picks = pick(&plan, &o.select)?;
+    force(&mut plan, &picks, &o.set)?;
     let freqs = grid(o.step, o.fmax);
     let got = measure(&plan, &o.body, o.f0, o.at, &picks, &freqs)?;
     if o.json {
@@ -552,6 +596,7 @@ pub fn run(a: &[String]) -> Result<(), String> {
             "body": o.body,
             "f0": o.f0,
             "at": o.at,
+            "set": o.set.iter().map(|(k, x)| format!("{}={}", k.name(), x)).collect::<Vec<_>>(),
             "freqGridHz": { "from": F_MIN, "step": o.step, "to": o.fmax },
             "planEnd": round(plan.end, 5),
             "segments": plan.segments.iter().enumerate().map(|(i, s)| json!({ "index": i, "ipa": s.ipa, "kind": s.kind, "t0": round(s.t0, 5), "t1": round(s.t1, 5) })).collect::<Vec<_>>(),
@@ -560,7 +605,8 @@ pub fn run(a: &[String]) -> Result<(), String> {
         println!("{}", serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?);
         return Ok(());
     }
-    println!("probe {:?}  {} body, f0 {} Hz, at {:.0} % of each segment", o.ipa, o.body, o.f0, o.at * 100.0);
+    let forced = if o.set.is_empty() { String::new() } else { format!("  forced: {}", o.set.iter().map(|(k, x)| format!("{}={}", k.name(), x)).collect::<Vec<_>>().join(" ")) };
+    println!("probe {:?}  {} body, f0 {} Hz, at {:.0} % of each segment{forced}", o.ipa, o.body, o.f0, o.at * 100.0);
     for m in &got {
         if o.full {
             println!("{}", full_block(m));
@@ -806,5 +852,17 @@ mod tests {
         assert!(parse(&args(&[])).is_err());
         assert!(parse(&args(&["--inventory", "x"])).is_err());
         assert!(parse(&args(&["a", "--nope"])).is_err());
+    }
+
+    #[test]
+    fn set_takes_key_value_pairs_and_refuses_what_it_cannot_read() {
+        let args = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let o = parse(&args(&["əˈlɑ", "--set", "tbX=1.8, root=-0.6", "--set", "velum=0.3"])).unwrap();
+        let names: Vec<_> = o.set.iter().map(|(k, x)| (k.name(), *x)).collect();
+        assert_eq!(names, [("tbX", 1.8), ("root", -0.6), ("velum", 0.3)]);
+        assert!(parse(&args(&["a", "--set", "tbX"])).is_err(), "no value");
+        assert!(parse(&args(&["a", "--set", "tbX=high"])).is_err(), "not a number");
+        assert!(parse(&args(&["a", "--set", "tongue=1"])).is_err(), "not a key");
+        assert!(parse(&args(&["--inventory", "--set", "tbX=1"])).is_err(), "nothing to force in an inventory");
     }
 }

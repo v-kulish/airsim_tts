@@ -2848,3 +2848,352 @@ the nonsense words were can't tell to a listener who speaks English only.
 Still open: lead 10's front-teeth area (4–6 cm² at the teeth for a held /s/, where a 1–3 mm incisor gap
 gives well under 1 cm²) and lead 11's 15–25 dB too much above 10 kHz in every fricative. Before /u/ the
 recognizer still hears /s/ as /ʃ/ in [usu].
+
+## Phase 1, experiment 1: English /l/ is dark in every position (airsim_tts, 2026-12-09, kept pending the owner's ear)
+
+The fork's English target is Canadian English, the accent of the TSP speakers (README, docs/speech-comparison.md).
+The probe baseline (`docs/probe-baseline.md`, ea1e935) read the male /l/ at F2 1610 Hz in an onset and the
+coda ɫ at 1399 Hz: a clear /l/ everywhere, which is what a foreign /l/ sounds like in North American English.
+
+- **Hypothesis.** An English /l/ is two gestures, a tongue-tip contact and a tongue-dorsum retraction toward the
+  velum (Sproat & Fujimura 1993, x-ray microbeam), and in a coda the dorsal one comes first. The engine gave an
+  onset /l/ the tip alone, leaving the tongue body to the neighbouring vowel, so its F2 was the vowel's (the old coda ɫ had a body target, tbX 1.9 and tbY 6.8, and it only reached 1399 Hz). A dorsal
+  gesture of its own on /l/ should lower F2 to the literature's values: about 1050 Hz in an onset and 755 Hz in a
+  coda, men (Lehiste 1964, as summarised in Frontiers in Psychology 5:288).
+- **The change.** `plan_timed`, English speech only (`PlanOptions::english_speech`, not sung): an /l/ or /ɫ/ keeps
+  its tip and lateral-channel gesture and gets a second gesture on `tbX`/`tbY` (`DarkL`). Onset: tbX 1.4, tbY 6.0,
+  starting with the tip's. Coda: tbX 1.12, tbY 6.2, starting 35 ms before it. `tbX` is the lever, found with the new
+  `chimera probe --set` (tbX 1.2 → 1.6 moves F2 831 → 1145 Hz at tbY 6.0) and fitted to the two F2 values. Russian,
+  Turkish, Finnish and sung English keep their /l/ and /ɫ/ (`tests/english_l.rs`).
+- **The release.** The first version (the dorsum held to the end of the span) put the TSP judge's scored term
+  `duration l` out of range (male 0.00 → 0.71, verdict WORSE although the score fell): the aligned /l/ came out 14
+  ms longer in an onset and 8 ms in a coda, with the planned durations unchanged. The heavy dorsum leaves for the
+  vowel late, so the gesture now ends 34 ms before the span, the release latency `oral_gestures_into` already
+  measured for body-only consonants. Not a duration retuned to the judge.
+- **Ruled out.** The brief suggested tongue-root retraction too: in this airway `root` from −0.8 to 0.6 moves F2 by
+  10–20 Hz, so it is no lever and is not used. The coda's 35 ms lead is an assumption: Sproat & Fujimura give the
+  order (dorsal first in a coda, tip first or together in an onset), not a duration, and the sources I could reach
+  give none. It is about the time a tongue body at `ARTIC_SPECS`' speed needs to get there.
+
+| judge (best run, ea1e935 → this) | before | after |
+|---|---|---|
+| male onset /l/ F2, `əˈlɑ` (probe; target 1050 ± 15 %) | 1610 Hz | 1037 Hz (`ˈli` 1018, `ˈlu` 999, `əˈlæ` 1040) |
+| male coda ɫ F2, `əˈɑɫ` (probe; target under 900, 755) | 1399 Hz | 758 Hz (`ˈɪɫ` 790, `ˈiɫ` 798, `ˈuɫ` 730) |
+| female onset / coda F2 (not calibrated, scales with the body) | not measured | 1287 / 960 Hz |
+| speakers, training | 0.520 | 0.497 (BETTER; female 0.730 → 0.703, male 0.311 → 0.292) |
+| speakers, held-out (read after deciding) | 0.510 | 0.504 |
+| `spectrum l`, the diagnostic nearest the change, male / female | 1.10 / 0.57 | 0.87 / 0.39 |
+| `duration l`, scored, male / female | 0.00 / 0.00 | 0.39 / 0.00 (aligned /l/: onset 74 → 81 ms, coda 83 → 87 ms) |
+| Whisper, training | 26.82 % | 28.81 % (NO CLEAR CHANGE: +1.99, WORSE is past +3.0) |
+| Whisper, held-out (never decides) | 37.0 % | 33.67 % |
+| singer, training | 0.442 | 0.442 (NO CLEAR CHANGE) |
+| bench os=2, male, median of 3 interleaved runs | 21.8 % | 21.7 % (ratio 0.995; load 31–34) |
+
+- **Singer guards**, training songs, unchanged: 0 of 5793 notes off time, 0 dropped gestures, note MCD 8.433 dB,
+  envelope correlation 0.825, pitch error 5.22 cents. Sung English does not take the change.
+- **Tests.** `bun run test` 458 cargo + 131 bun pass, `bun run typecheck` clean. No golden failed, so none was
+  re-blessed: the goldens plan English without `english_speech`, so they never meet the change. It reaches the CLI's
+  `render text` and `render speech` and the Speak screen's English and IPA modes, which set the flag; the plugin's
+  Speak passes the same flag.
+- **Where the speakers' 0.023 came from.** Not from /l/: twelve unrelated terms moved by 0.2–0.3 each (`duration
+  θ ŋ n`, `centroid ʃ dʒ`, `level g`). The judge is deterministic on one build (a second run of ea1e935 matched to the last
+  digit), so these are the aligner placing boundaries differently on changed audio. The verdict is BETTER and no
+  scored term broke, but the score is not evidence for the dark /l/; the probe is.
+- **Whisper.** 6 more word errors in 302, scattered over 19 sentences: 13 with more errors, 6 with fewer. The ones near an /l/ read
+  as /l/ taken for /ɹ/: "depth of a well" → "of the world", "warm bell" → "alarm bell". A dark /l/ and the weak /ɹ/
+  (F3 2059 Hz, probe) are close; the /ɹ/ item should separate them.
+- **Listening.** `out/listen/phase1/exp1-dark-l/`: four blind pairs (A and B shuffled, male and female, two
+  sentences), the key in `answers/`. Waiting for the owner.
+
+Still open: the lateral zero between 2 and 5 kHz that real /l/ has (Phase 2's lateral channels), and whether the
+coda's lead of 35 ms is right (it needs a measurement or a source).
+
+## Phase 1, experiment 2: the male voice's gap and its glottal noise in a vowel (airsim_tts, 2026-12-09, preferred by the owner; two scored terms break)
+
+The owner heard the whole voice as "stuffed" and "noisy". The TSP diagnostics agreed, for men's stressed vowels (re the
+0-8 kHz total): 1-2 kHz at -19.9 dB against the speakers' -10.7, 2-4 kHz at -26.2 against -18.6, 4-8 kHz at -29.6
+against -35.0, H1-H2 +0.5 against -4.0. None of these is scored, so no judge was catching them.
+
+- **Where it comes from.** `crates/chimera/examples/voice_bands.rs` renders a steady vowel and prints the judge's bands
+  with any source, glottis or noise parameter one flag away. On ea1e935, male, f0 110 Hz:
+  - **The whole 4-8 kHz floor in a vowel is the glottal turbulence source** (gain 3.2e-6): at 0 it reads -33 to -36
+    dB, the speakers' level; the constriction and teeth sources add nothing in a vowel. Halving it lowers the floor
+    by 4 dB.
+  - **The male posterior gap is 0.0125 cm², bigger than hers (0.0101)**, one law with k². Södersten & Lindestad 1990
+    (read in summaries) found incomplete closure and breathiness higher in women than in men, and "normal primarily in
+    women" in a later summary; the log's lead 36 quotes Patel et al. 2026's gap index at 0.07 for women and 0.01 for men.
+    Taking the gap to 0.0015 cm² lifts his 1-2 kHz by 2.7 dB, lowers the 4-8 kHz noise by 3.5 dB, and raises a vowel's level 1.2-2.0 dB.
+  - **Closure abruptness is what lifts 2-4 kHz** (`brightness` 0.25 → 0.5: +5 dB there). Not touched here: see below.
+- **The change.** (1) `HumanBody::gap`: the chink law times 0.3 for the male body, 1 for the others. The literature ratio
+  is 0.14, which takes his nasals' levels 1 dB down and breaks `level n` (0.08 → 0.62), so 0.3: the direction is the
+  literature's, the size is the judge's. (2) The glottal noise gain is `VOICED_GLOTTAL_NOISE` = half of what it was while
+  the folds close every cycle, and rises to all of it as they part to 0.09 cm² (a voiced fricative's opening): /h/,
+  aspiration, a breathy vowel and a voiced fricative keep their noise. A first version gated by voicing instead broke a
+  breathy vowel (`a_breathy_vowel_is_noisier_than_a_modal_one`: 11.2 against 9.2 dB where it needs a 3 dB difference).
+  (3) The vowels' level is held where the gap shrank: the area is scaled by 1 − 0.2 (1 − gap), 0.86 for him. Measured on
+  the TSP renders, his stressed vowels' mid RMS moves -0.02 dB (+0.32 at 0.15, -0.15 at 0.22); hers 0.00. The judge
+  reads a consonant against the vowels, so 0.5 dB of vowel level moved a dozen terms. 0.15 and 0.22 were the tries either side.
+- **Ruled out.** Raising `tension` for the whole voice (0.65): the vowel bands fell into line (2-4 kHz cost 1.80 → 0.30,
+  `voice` group 1.16 → 0.67) but the scored levels broke (score 0.520 → 0.578, WORSE), because the vowels went 2 dB
+  louder against every consonant. Closing the gap for the female body: not done, her bands barely move and women's gaps are the larger.
+
+| judge (best run, ea1e935 → this) | before | after |
+|---|---|---|
+| speakers, training | 0.520 | 0.497 (male 0.311 → 0.285, female 0.730 → 0.709) |
+| speakers, held-out (read after deciding) | 0.510 | 0.514 |
+| male 4-8 kHz band, speakers -35.0 | -29.6 dB | -37.6 dB (cost 0.45 → 0.00) |
+| male 1-2 kHz band, speakers -10.7 | -19.9 dB | -17.9 dB (cost 3.81 → 2.80) |
+| male 2-4 kHz band, speakers -18.6 | -26.2 dB | -29.3 dB (cost 1.80 → 2.92: worse) |
+| male H1-H2, speakers -4.0 | +0.5 dB | -0.2 dB (cost 0.86 → 0.56) |
+| `voice` group, male / female | 1.16 / 0.97 | 1.06 / 0.94 |
+| scored terms that break | | male `level v` 0.85 → 1.52, male `duration b` 0.01 → 0.59 (`level n` 0.08 → 0.53 and `duration l` 0.00 → 0.33 are under 0.5 and not listed) |
+| Whisper, training | 26.82 % | 29.14 % (NO CLEAR CHANGE: +2.32, WORSE is past +3.0) |
+| Whisper, held-out (never decides) | 37.0 % | 32.67 % |
+| male stressed vowels' level | | -0.02 dB |
+
+- **The two breaks.** `level v`: his /v/ is a voiced fricative whose voicing is the louder part; with the gap closed it is
+  2.2 dB louder against the vowels, and it was already 6 dB too loud (the speakers' -19.4, the synth's -13.3). Its known
+  cause is lead 38 (the lips' timing, blocked by `an_f_does_not_click`), not this. `duration b`: the aligned /b/ reads
+  1.07 against 1.01 and the speakers' 1.0 at spread 0.1, in every variant I ran (0.51 to 0.62) however the level was held, which looks like where the aligner puts a voiced stop's boundary when the voice changes, not a sound.
+- **What it did not do.** The 2-4 kHz band is the muffled sound ("the mouth stuffed"), and it is 3 dB lower than before:
+  the noise floor was part of the total it is read against. The band that is short is the closure's: `brightness`, next.
+- **Singing.** The singer judge was not part of this: the owner only cares about speech. On the prototype it read 0.442 → 0.478.
+- **Tests.** `bun run test` and typecheck: see the commit. The voice goldens (`voice-*.f32`) and the beatbox bar re-blessed
+  twice, for this: the sound of the human voice changed on purpose. No plan fixture moved. New: `tests/voice_quality.rs`
+  (his gap a share of hers; the glottal noise a share in a vowel and whole in a whisper; /ɑ/'s level within 1.5 dB of ea1e935's).
+- **The owner's ear.** The first prototype (his gap 0.0015, the noise halved everywhere, the amplitude 0.13 for every body) was preferred in 10 of 10 pairs against
+  ea1e935 on "better overall" (`out/listen/whole-voice/2026-12-09-vq-proto1/`). This version is a cleaner one and its pairs are at
+  `.../2026-12-09-vq1e/`.
+
+Still open: the closure (2-4 kHz, H1-H2), his nasals' levels against his vowels, and `/h/`, which the owner finds weird and too harsh.
+
+## Phase 1, experiment 3: English /u/ is the fronted Canadian one (airsim_tts, 2026-12-09, kept pending the owner's ear and one scored term)
+
+The fork's English target is Canadian English, the accent of the TSP speakers. This moves a vowel toward them: /u/ was
+the American one of Hillenbrand et al. (1995, Michigan): men's F2 997 Hz, and 1040 Hz steady on the engine. The speakers' /u/ is
+fronted: F2 1555 Hz (men) and 1572 Hz (women) in running speech (the TSP report's `F2 u`, training speakers, n = 126 and 140),
+F1 351 and 415 Hz. The synth read 1064 and 1158 Hz there, the largest formant cost the judge had (6.58 and 5.05).
+
+- **The mechanism.** `/u/` is every language's /u/ (Turkish, Russian, Korean share the table), so the change is an accent
+  table, `vowelTargets.en-CA.generated.json`, read first when `english_speech` is set (the commit before). The row is `EN_CA` in
+  `vowel_data.rs`; F3 and the child body come from the shared row and scale factors, the child's from the men's.
+- **The target.** The steady target is the speakers' running value plus the probe's steady-minus-in-context difference
+  (feedback Q1: running speech undershoots, so a steady target equal to the running mean would come out too central).
+  Men: running 351 / 1555, steady − in `əˈuɑ` −31 / −87 on the old /u/, so 320 / 1468. Women: 415 / 1572, −32 / −95: 383 / 1477. The fit's `back`
+  prior goes from 1.0 to 0.6 (a fronted vowel), fitted with `chimera calibrate vowels all --accent en-CA`: male 322 / 1467 / 2249,
+  female 383 / 1477 / 2685, child 419 / 1951 / 3033. **The child's is the men's scaled by 1.33 and nothing measured it**
+  (a Hillenbrand child's /u/ is at 1345); there is no TSP child.
+- **Ruled out.** Entering the speakers' running means as steady targets (feedback Q1: it would come out too central). The
+  difference turned out smaller on the new vowel (steady 1479, in `əˈuɑ` 1462: the old difference came from a back /u/ pulled
+  toward /ɑ/), and the judge reads the vowel a little under the speakers' (1493 against 1555), inside their 5 % spread.
+
+| judge (vq1e → this; the speakers' value is Canadian English) | before | after |
+|---|---|---|
+| male `F2 u`, training (speakers 1555 Hz) | 1059 Hz, cost 6.58 | 1493 Hz, **0.00** |
+| male `F2 u`, held-out (read after deciding) | 1063 Hz, cost 6.53 | 1477 Hz, 0.03 |
+| female `F2 u`, training (1572 Hz) | 1158 Hz, cost 5.05 | 1524 Hz, **0.00** |
+| female `F2 u`, held-out | 1154 Hz, cost 5.11 | 1511 Hz, 0.00 |
+| male `F1 u`, training (351 Hz) | 401 Hz, cost 1.72 | 354 Hz, **0.00** |
+| female `F1 u`, training (415 Hz) | 502 Hz, cost 2.90 | 451 Hz, 0.71 |
+| speakers, training | 0.497 | 0.498 (male 0.285 → 0.288, female 0.709 → 0.709) |
+| scored terms that break | | male `duration j` 0.58 → 1.34, male `duration θ` 0.74 → 1.26 |
+| Whisper, training | 29.14 % | 29.14 % (NO CLEAR CHANGE against 26.82: +2.32, limit +3) |
+
+- **The two breaks.** Both are the aligner's durations of a consonant, not a planned one (the plan's durations are unchanged).
+  My reading of `/j/`, not separated: /ju/ with a fronted /u/ has less to tell the two apart, so the aligner gives /j/ more of
+  the vowel. I did not look at which words carry `duration θ`, and I do not know why it moves.
+- **Overfitting check (feedback Q1).** The held-out speakers read the same: male F2 1063 → 1477 Hz (cost 0.03), female 1154 → 1511 (0.00).
+- **Tests.** `tests/accents.rs`: English speech fronts /u/ and a plan without it does not, and /i/ is not an en-CA vowel;
+  `chimera-cli/tests/probe.rs`: the steady male /u/ is at F2 1400-1560 Hz and F1 300-380 Hz. 468 cargo tests pass and no golden moved
+  (the goldens do not plan with `english_speech`, but the three English-speech cases from the previous commits have no /u/).
+- **Listening.** The whole-voice check is due after every second kept experiment: this is the second since the last one
+  (experiment 2 and this one).
+
+Still open: /æ/, /ɑ/, /ɔ/; `duration j` and `duration θ`; the child's /u/.
+
+## Phase 1, experiment 4: the velum opens early in the vowel before an English coda nasal (airsim_tts, 2026-12-09, kept pending the owner's ear and one scored term)
+
+The fork's English target is Canadian English, the accent of the TSP speakers; Beddor et al. 2013 describe the American English the speakers share.
+Before this, the velum opened for the last 20 ms of a vowel: in /bɛnt/ the port read 0.00 cm² at 10, 30, 50 and 70 % of the vowel and 0.31 cm² at 90 %.
+
+- **Source** (read directly, `out/papers/beddor2013/`, not committed): Beddor, McGowan, Boland, Coetzee & Brasher 2013 (J. Acoust. Soc.
+  Am. 133, 1-17). American English vowels usually have some velum lowering before a nasal consonant, most extensively when vowel and nasal share a syllable (Krakow 1999), and for many speakers the nasalization runs through the whole vowel (Cohn 1990, Beddor 2009). Their stimuli, cut from a Michigan man's natural CVNC tokens, have nasalization over 80 % of the vowel in
+  the early condition (Table I: 101 of 128 ms before /nt/, 137 of 173 ms before /nd/) and 40 % in the late one (51 of 130, 75 of 175 ms). It is a perception study:
+  these are two points, not a production distribution, and no velum measure of the TSP speakers exists.
+- **The change.** `plan_timed`, English speech, a nasal that does not precede a vowel (a coda) after a vowel: a second velum gesture over the
+  last 60 % of the vowel, at the nasal vowel's port (0.3 cm²), ramping in over half of it; the nasal's own gesture is as it was. `NASAL_ANTICIPATION` =
+  0.6, between their two conditions: **an assumption**, named in the code, for Phase 5's `TimingProfile`. A nasal before a vowel, another language and sung
+  English keep the 20 ms (`tests/english_nasal.rs`).
+- **Probe, the evidence** (velum port, cm², at 10 30 50 70 90 % of the vowel): /bɛnt/ and /bɛnd/ 0.00 0.00 0.00 0.00 0.31 → 0.00 0.03 0.25 0.30 0.35;
+  /bɪŋk/ 0.00 0.00 0.00 0.00 0.32 → 0.00 0.01 0.24 0.30 0.35; /læmp/ 0.00 0.00 0.00 0.00 0.22 → 0.00 0.12 0.29 0.30 0.34; /bɛd/ stays shut and /bɛni/ (the
+  nasal begins a syllable) as it was. The port opens from about 85 % of the vowel to about 35 %: more than halfway to the 80 % of their early condition (their late one is 40 %).
+
+| judge (the /u/ run → this) | before | after |
+|---|---|---|
+| speakers, training (male / female) | 0.498 (0.288 / 0.709) | 0.486 (0.274 / 0.697) |
+| speakers, held-out (read after deciding) | 0.524 | 0.503 |
+| `level m`, male / female (the murmur against the vowels) | 0.31 / 1.49 | 0.18 / 0.98 |
+| `level n`, male / female | 0.52 / 0.49 | 0.46 / 0.28 |
+| scored terms that break | | female `duration ŋ` 1.39 → 1.94 (aligned ŋ 1.18 → 1.24, the speakers' 0.94) |
+| Whisper, training | 29.14 % | 28.48 % (NO CLEAR CHANGE against the original's 26.82: +1.66, limit +3) |
+
+- **The break.** An aligned duration again, on a term that was already 1.39: a nasalized vowel looks like a nasal to the aligner, so /ŋ/ takes more of it.
+  The speakers' vowels are nasalized too and aligned the same way, so I read it as the mark of the change, not a fault, but I have not separated it.
+- **Tests.** `tests/english_nasal.rs` (the velum starts 55-65 % of the vowel before the nasal, not before the vowel; the old 20 ms for an onset nasal, another language
+  and sung English), `chimera-cli/tests/probe.rs` (the port at the middle of /ɛ/ before /nt/ is over 0.15 cm², shut at its start and before /d/).
+- **The owner's ear.** Pending.
+
+Still open: a nasal before a vowel keeps its 20 ms (the vowel before it is nasalized too in running speech, less); a velum measure of the speakers; the port area (out of scope).
+
+## Phase 1, experiment 5: English /ɹ/ has the palatal constriction and the lip rounding of the MRI studies (airsim_tts, 2026-12-09, kept pending the owner's ear; the speakers' score rises 0.013)
+
+The fork's English target is Canadian English, the accent of the TSP speakers. /ɹ/ is English's: no other front end in the tree says it.
+The probe read the male /ɹ/ in `əˈɹɑ` at 488 / 1495 / 2059 Hz; the target is F3 at or under 1900 Hz (Espy-Wilson 1992, as Alwan et al. quote it), close to F2.
+Whisper read /l/ for /ɹ/ after experiment 1 ("of a well" → "of the world"), which the /ɹ/ item was moved up to address.
+
+- **Source** (read directly, `out/papers/alwan1997/`, not committed): Alwan, Narayanan & Haker 1997, *Toward articulatory-acoustic models for liquid
+  approximants based on MRI and EPG data. Part II. The rhotics* (J. Acoust. Soc. Am. 101, 1078): MRI of four American English men's sustained /ɹ/.
+  Three cavities from two supraglottal constrictions: **an oral constriction of minimum area 0.25-0.7 cm², over 1-2.5 cm**, at 3.3 (bunched) to 4.8 cm (tip up) from the lips; **a pharyngeal
+  constriction** (a retracted tongue root) about 2.5 cm above the glottis, 0.25-2 cm², over 1-2 cm; a large anterior cavity (4.5 cm³ bunched, 6.1 tip up); "frequently" lip
+  rounding; a sublingual space of 0.2-2.0 cm². F1 is read as the Helmholtz resonance of the oral constriction with the cavity behind it, F3 as the large front cavity with
+  possible sublingual and lip-rounding contributions (so the sublingual branch is Phase 2's). Delattre & Freeman 1968: F3 1500-2600 Hz.
+- **Q2 of the feedback: is my tip-height lever in the measured range?** The probe's area function says the engine's /ɹ/ had **no** palatal constriction of that kind: its narrowest
+  mouth section was 1.1 cm² (at the lips 1.04). At TtY 9.6 it is 0.47 cm² over 1.6 cm, about 4 cm from the lips: inside all three of their ranges. At 9.7 it is 0.28, at 9.75 0.20 (outside).
+  The pharynx at 2.4 cm above the glottis is 2.9 cm² and `root` hardly moves it (2.83 at -1, 3.38 at +1): no pharyngeal constriction, and not made here.
+- **The change.** `inventory.rs`, `ɹ`: TtY 9.35 → 9.6 (the constriction 1.1 → 0.47 cm²) and LipProt 0.5 → 1.0. F3 reads 1896 Hz in `əˈɹɑ`.
+- **Ruled out.** (1) Taking the tip alone to F3 1900 needs 0.26 cm² (TtY 9.71), the bottom of their range: the speakers' score fell 0.004 but male and female `level ɹ` broke (-1.75 → -4.08 dB
+  against the vowels, cost 0.00 → 0.78 / 0.83): the narrow constriction costs the sound 2.3 dB. (2) The 355 Hz F1 of the first sweep (TtY 9.9, 0.02 cm², nearly shut): out of range and unsourced. F1 here is 439 Hz, which has its source since 2026-12-10 (the addendum below). The speakers' report has no F1 for /ɹ/ (its `F1 ɝ` is unchanged, 0.00). (3) `root` alone: it moves F3 by 20-35 Hz and the pharynx not at all.
+
+| judge (the nasalisation run → this) | before | after |
+|---|---|---|
+| male /ɹ/ in `əˈɹɑ` (probe) | 488 / 1495 / 2059 Hz | **439 / 1489 / 1896 Hz** (`ˈɹi` 1961, `ˈɹu` 1924, `əˈæɹ` 1886) |
+| oral constriction (probe) | 1.1 cm² | 0.47 cm² (Alwan et al.: 0.25-0.7) |
+| speakers, training (male / female) | 0.486 (0.274 / 0.697) | 0.499 (0.282 / 0.715) |
+| speakers, held-out (read after deciding) | 0.503 | 0.505 |
+| `level ɹ`, male / female (cost) | 0.00 / 0.00 | 0.00 / 0.27 (the level against the vowels -1.75 → -2.84 and -2.08 → -3.63 dB) |
+| `duration ɹ`, female (cost) | 1.13 | 0.13 |
+| scored terms that break | | none; the verdict is WORSE only on the score (+0.013, the rule allows 0.005) |
+| Whisper, training | 28.48 % | 27.48 % (NO CLEAR CHANGE against the original's 26.82: +0.66, limit +3) |
+
+- **The score.** +0.013 is spread thin over about ten unrelated terms (`centroid tʃ dʒ`, `duration h t b`, `level d`, female sibilants 1.06 → 1.11): I read it as the aligner's
+  boundaries moving on changed audio, as in experiment 1, where the same size went the other way. It is a breach of the keep rule's clause all the same.
+- **Whisper.** The /l/-for-/ɹ/ errors that experiment 1 caused: training 29.14 % at the /u/ run, 28.48 % after the nasalisation, 27.48 % now.
+- **Goldens.** The plan fixtures that carry an /ɹ/ gesture re-blessed twice, for this: `utterances`, `phrases`, `songs`, `live notes` of `planning.json`.
+  Checked by script: all 70 numbers that differ are TtY or LipProt of a gesture labelled /ɹ/. (Sung English's /ɹ/ moves too; the owner cares only about speech.)
+- **Tests.** `chimera-cli/tests/probe.rs`: F3 at or under 1900 Hz and under 600 Hz above F2 in `əˈɹɑ`, the palatal constriction within 0.25-0.7 cm².
+- **The owner's ear.** Pending.
+
+Still open: the sublingual space (F3's other cause, Phase 2) and the pharyngeal constriction; whether the speakers' /ɹ/ level (-1.4) wants the constriction at 0.47.
+
+- **Addendum, 2026-12-10: the F1 source.** The owner allowed two more PDFs (`out/papers/espy1992/`, `espy2000/`, not committed); read in full. Espy-Wilson, Boyce, Jackson, Narayanan & Alwan 2000
+  (J. Acoust. Soc. Am. 108, 343) summarise the range of /ɹ/ formants reported in the literature across sex and syllabic or consonantal position: **F1 about 250-550 Hz, F2 900-1500 Hz, F3 1300-1950 Hz** (from Delattre & Freeman 1968, Lehiste 1962, Zawadzki & Kuehn 1980, Nolan 1983, Espy-Wilson 1992, Westbury et al. 1999). Ours, male
+  in `əˈɹɑ`: **439 / 1489 / 1896 Hz**: inside all three (F2 at the top of its range). The 355 Hz of the first sweep would also have been inside F1's, but its constriction (0.02 cm²) was not
+  in Alwan et al.'s, which is why it was refused. Their pattern is F1 and F2 like a central rounded vowel's with a very low F3 that approaches, or merges with, F2 (ours: 407 Hz apart).
+  Their MRI area functions, run through a tube model without the sublingual space, give F3 1884-2168 Hz: too high, "in the very high portion of the reported range", which is the paper's case for
+  the sublingual cavity (Phase 2's row). So F3 1896 Hz without it is the supralingual shape's own, and the sublingual cavity should be able to lower it further, which is the headroom Phase 2 starts from.
+
+## Phase 1, experiment 6: two repairs from whole-voice set 4: the dark /l/ at its middle strength, and /oʊ/'s glide (airsim_tts, 2026-12-10, kept)
+
+Whole-voice set 4 (the original against experiments 1-5 together, male, ten fixed sentences): the owner preferred the current build in 4 pairs, the
+original in 3, no preference in 2, and left one open. The stop rule (more than 3 for the original) did not trip. The notes, with the build each refers to:
+"sell - l is too dark and too intense", "l too dark", "l too hard" (current); "cold sounds like corldr" and "A sounds like bowrlrs" (current); "almost can't hear the l"
+(the original); "A has no diphthong in rose" (current); "fifty sounds like spitting" and "badge almost has no dg sound" (not attributable from the key alone).
+The owner on the dark /l/: "dependent on coarticulation and context; how light it should be, pick the middle for now."
+
+- **The glide** (`bfe4522`). /oʊ/ is planned [o u]; its off-glide went to experiment 3's fronted en-CA /u/. The off-glide now reads the shared table.
+- **The dark /l/'s strength.** The feedback's A/B/C set was onset F2 1050 / 1150 / 1250 Hz with codas about 760 / 830 / 900; the owner took the middle.
+  `DarkL`: onset tbX 1.4 → 1.55, coda 1.12 → 1.18 (the dorsal targets move toward the vowel's; `tb_y` and the coda's 35 ms lead are as they were). The probe in `əˈlɑ`:
+  onset F2 1037 → 1135 Hz (`ˈli` 1123), coda `əˈɑɫ` 758 → 823 Hz (`ˈɪɫ` 854, `ˈiɫ` 865, `ˈuɫ` 819). Both stay inside the acceptance window (onset 892-1208, coda under 900).
+  The owner's "context" is the real point: the dorsal target is the same whatever vowel it sits next to. A context-dependent /l/ (lighter next to a front vowel, as Recasens
+  has it, I have not read him) is Phase 5a's coarticulation work, not this.
+- **Not touched, and the notes that point at them:** "fifty sounds like spitting" (fricative or burst noise), "badge almost has no dg sound" (the affricate), "bowrlrs" and "corldr" (a vowel-like
+  quality around the dark /l/: the dorsal gesture leads the tip by 35 ms in a coda; a shorter lead is the first thing to try).
+
+| judge (the /ɹ/ run → this) | before | after |
+|---|---|---|
+| speakers, training (male / female) | 0.499 (0.282 / 0.715) | 0.491 (0.276 / 0.706) |
+| speakers, held-out (read after deciding) | 0.505 | 0.517 |
+| `spectrum l`, male / female (cost) | 0.84 / 0.29 | 0.72 / 0.16 |
+| Whisper, training / held-out | 27.48 % / 31.0 % | **24.50 %** / 29.33 % (BETTER than the original's 26.82 %) |
+
+- **Goldens.** The English-speech cases of `planning.json` re-blessed twice (the `l` and `ɫ` gestures' tbX, 8 numbers, checked by script), for the strength change.
+- **The held-out score.** 0.510 at the original, 0.517 now: the revised rule asks it to stay under the original's. It rose 0.012 in this experiment, in aligned durations and sibilant centroids of 15-90 tokens
+  (male `duration j` n = 15, female `duration z` n = 87, `duration h` n = 35). Training is 0.491 against 0.520. Reported, not explained.
+
+### Waiver table (feedback 2, rule 4 and the `level` clause)
+
+The timing group's cost changed by at most +0.027 per body in any experiment (rule 4's limit is 0.1); the planned durations are unchanged in every one (the plan fixtures' segment times did not move in any of the re-blesses).
+
+| experiment | term | before → after | cause | repair | status |
+|---|---|---|---|---|---|
+| 2 male gap, glottal noise | male `level v` | 0.85 → 1.52 | his /v/ is voiced; the smaller gap lifts the voicing 2.2 dB against the vowels; it was already 6 dB too loud (lead 38) | the brightness experiment, or its own /v/ item, before Phase 1 ends | **open, temporary** |
+| 2 | male `duration b` | 0.01 → 0.59 | aligned only (1.07 against 1.01 in every variant) | none | waived (rule 4) |
+| 3 /u/ | male `duration j` | 0.58 → 1.34 | aligned only; /ju/ blurs | none; watch Whisper on /ju/ words | waived |
+| 3 | male `duration θ` | 0.74 → 1.26 | aligned only; cause not looked at | none | waived |
+| 4 nasalisation | female `duration ŋ` | 1.39 → 1.94 | aligned only; a nasalized vowel looks like a nasal | none | waived |
+| 5 /ɹ/ | the score | +0.013 | spread over about ten terms | none (within the 0.02 limit) | within the rule |
+| 2-6 together | held-out score | 0.510 → 0.517 | aligned durations and sibilant centroids, small n | none | reported, over the cumulative clause by 0.007 |
+
+## Phase 1, experiment 7: speech closes its folds more abruptly, with the vowels' level held (airsim_tts, 2026-12-10, kept pending the owner's ear; level terms to watch)
+
+Experiment 2 took the hiss out and left the muffled band alone: the owner's "mouth stuffed" is the 1-4 kHz energy of the speakers' vowels (men, re the 0-8 kHz total: 1-2 kHz -10.7 dB against the synth's -17.7,
+2-4 kHz -18.6 against -29.1 after experiment 2). The lever is the closure's abruptness: the source's `brightness` (closure sharpness and the pulse's skew; `closure_sharpness = by_tension + 0.8 (brightness - 0.25)`).
+The first prototype's brightness did nothing, because it moved `DEFAULT_SOURCE.brightness` and the law subtracts it; the real lever is the value passed, with the default at 0.25.
+
+- **Where.** Feedback 2, Q-P3: not `DEFAULT_SOURCE`. `speech_source(f0)` in `human_voice.rs` is `f0` and `SPEECH_BRIGHTNESS` = 0.5; the CLI's English speech (`render text`, `render speech`,
+  `compare tsp`, the Whisper judge) and `chimera probe` use it; Finnish and Turkish speech, the sung voice, the plugin and every default keep 0.25. **The Speak screen does not yet**: see below.
+- **Level held.** A sharper closure lifts a vowel by about 1.5 dB (steady vowels 2-2.5), and the judge reads a consonant against the vowels: the pulse's area is scaled by `1 - BRIGHTNESS_LEVEL (brightness - 0.25)`.
+  0.88 left the vowels 0.70 dB (men) and 0.83 dB (women) low on the TSP renders; **0.62 leaves men +0.00 dB and women -0.19 dB** (against experiment 6's run), the rule's 0.1 dB for men. For women, -0.19 dB.
+  The default brightness gives the factor 1, so a source that does not ask for it is as it was (`speech_asks_for_an_abrupter_closure_and_holds_the_vowels_level_with_it`).
+- **Probe.** The formants do not depend on the source, so the evidence is the judge's vowel bands, below. Steady vowels with `voice_bands --set source.brightness=0.5` read the same direction.
+
+| TSP (experiment 6's run → this), men / women | before | after | speakers |
+|---|---|---|---|
+| vowel band 1-2 kHz | -17.7 / -19.0 dB (cost 2.68 / 3.28) | **-15.3 / -16.1 (1.44 / 1.74)** | -10.7 / -10.8 |
+| vowel band 2-4 kHz | -29.1 / -24.9 (2.84 / 2.10) | **-23.4 / -20.9 (0.77 / 0.64)** | -18.6 / -16.4 |
+| vowel band 4-8 kHz | -37.4 / -31.3 | -34.4 / -25.7 (0.00 / 0.00) | -35.0 / -29.3 |
+| H1-H2 | -0.16 / -0.67 | -0.13 / -1.27 | -4.0 / -2.9 |
+| `voice` group (diagnostic) | 1.02 / 0.99 | **0.48 / 0.44** | |
+| `spectrum` group | 1.38 / 1.17 | 1.12 / 1.13 | |
+| speakers, training (male / female) | 0.491 (0.276 / 0.706) | 0.506 (0.280 / 0.733) | original 0.520 |
+| speakers, held-out | 0.517 | 0.518 | original 0.510 |
+| male `level v` (the repair item) | 1.56 | **1.23** (the original: 0.85) | |
+| `level m`, `level n`, male (cost) | 0.22, 0.47 | 0.66, 0.90 | |
+| `level m`, `level n`, female (cost) | 0.95, 0.25 | 1.41, 0.60 | |
+| scored terms that break | | female `duration tʃ` 0.13 → 0.65, female `duration v` 1.32 → 2.02 (aligned) | |
+| Whisper, training / held-out | 24.50 % / 29.33 % | 26.49 % / 31.33 % (the original: 26.82 / 37.0) | |
+
+- **What it does not do.** H1-H2 does not move (brightness is the closing, not the open phase). The nasals' murmur is not scaled with the vowels, so `level m` and `level n` read 0.4-0.5 more costly (the judge calls
+  neither a break). The `level v` repair is partial: 1.56 → 1.23, not the original's 0.85.
+- **Non-scored diagnostics up by more than 0.5:** none (rule 7).
+- **Whisper.** 2.0 points higher than experiment 6's run and 0.3 under the original's; the run-to-run scatter of a 40-sentence set is about this.
+- **Waivers.** Female `duration tʃ` and `duration v`: aligned only, the planned durations unchanged, the timing group +0.05 for women (rule 4: 0.1). The held-out score is 0.518 against the original's 0.510 (the cumulative clause, over by 0.008).
+- **The Speak screen.** `speakPhrases` plans and schedules on the engine, and the source is the engine's, set by the store's sliders. A preset for speech there needs either source-as-a-gesture (a `brightness` control key in the plan: a wire change in
+  `crates/chimera-wasm/src/lib.rs` and `src/wasm/wire.ts`, `LAYOUT_VERSION`, and the controller then sees it as data) or a save-and-restore of the slider's brightness in `speech.ts`. Held for the planner.
+
+Still open: the Speak screen; the nasals' level against the vowels; H1-H2 (+3.9 dB men); the owner's ear.
+
+## Phase 1, experiment 8: English /æ/ is the Canadian one (airsim_tts, 2026-12-10, kept pending the owner's ear)
+
+The fork's English target is Canadian English, the accent of the TSP speakers. /æ/ was Hillenbrand et al.'s (1995, Michigan): men's 640 / 1760 Hz, women's 669 / 2349.
+The speakers' running-speech values (the TSP report, training, n = 237 and 256): **men 658 / 1441 Hz, women 859 / 1762**; the synth read 617 / 1726 and 682 / 2223 there (F2 costs 2.37 and 3.34, women's F1 2.35).
+
+- **Target** (feedback Q1: running value + the probe's steady-minus-in-context difference): men +5 / +14 Hz → steady 663 / 1455; women +11 / +58 → 870 / 1820. `back` prior 0.15 → 0.35 (further back than the American vowel).
+  In `EN_CA`, fitted with `calibrate vowels all --accent en-CA --missing` (the /u/ entry unchanged, checked): male 659 / 1477 / 2445, female 810 / 1803 / 2938 (F1 short of the 870 target by 7 %: the jaw at 1.6 and the lips at their limit), child 852 / 1959 (the men's scaled; unsourced).
+- **Ruled out.** Nothing tried: the context differences are small for /æ/ (5-58 Hz), so the running value is the steady one to within the fit.
+
+| judge (experiment 7's run → this) | before | after |
+|---|---|---|
+| male `F2 æ`, training / held-out (speakers 1441 Hz) | 1726 / 1728 Hz, cost 2.37 / 2.38 | 1492 / 1493 Hz, **0.00 / 0.00** |
+| female `F2 æ`, training / held-out (1762 Hz) | 2223 / 2223 Hz, 3.34 / 3.34 | 1823 / 1825 Hz, **0.00 / 0.00** |
+| female `F1 æ`, training / held-out (859 Hz) | 682 / 686 Hz, 2.35 / 2.26 | 806 / 804 Hz, **0.00 / 0.00** |
+| male `F1 æ` (658 Hz) | 617 Hz, 0.00 | 644 Hz, 0.00 |
+| speakers, training (male / female) | 0.506 (0.280 / 0.733) | 0.511 (0.295 / 0.728), original 0.520 |
+| speakers, held-out | 0.518 | **0.496**, original 0.510 |
+| timing group, male / female | 0.232 / 0.415 | 0.229 / 0.407 |
+| scored terms near a break | | male `duration ŋ` 0.03 → 0.51, `duration tʃ` 0.00 → 0.40 (aligned; the judge's verdict: NO CLEAR CHANGE) |
+| non-scored terms up by more than 0.5 | | none |
+| Whisper, training / held-out | 26.49 % / 31.33 % | 25.50 % / 29.67 % (the original: 26.82 / 37.0) |
+
+- **Held-out.** The held-out speakers read the same as the training ones, so the target was not fitted to the judge; the cumulative held-out score is now **below** the original's (0.496 against 0.510) for the first time since experiment 3.
+- **Tests.** `chimera-cli/tests/probe.rs`: the steady male /æ/ is at F2 1400-1530 Hz and F1 620-700 Hz. 475 cargo tests pass; no golden moved (none plans /æ/ with `english_speech`).

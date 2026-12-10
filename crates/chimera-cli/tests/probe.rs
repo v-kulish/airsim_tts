@@ -189,3 +189,83 @@ fn the_inventory_sweep_measures_every_phone_in_both_frames() {
     let md = String::from_utf8(run(&["probe", "--inventory"]).stdout).unwrap();
     assert!(md.contains("### Vowels") && md.contains("### Consonants"), "{md}");
 }
+
+#[test]
+fn set_forces_a_target_on_the_picked_segment() {
+    let base = probe(&["əˈlɑ", "--seg", "l"]);
+    assert_eq!(base["set"].as_array().unwrap().len(), 0, "nothing forced, nothing echoed");
+    // an English /l/'s dorsum goes back to tbX 1.4 (phase 1): forced forward it is clear again
+    let clear = probe(&["əˈlɑ", "--seg", "l", "--set", "tbX=2.6"]);
+    assert_eq!(clear["set"][0], "tbX=2.6");
+    let (b, c) = (formants(&base["probes"][0]), formants(&clear["probes"][0]));
+    assert!(c[1] > b[1] + 300.0, "a tongue body forced forward raises /l/'s F2: {} → {} Hz", b[1], c[1]);
+    // the same what-if twice gives the same numbers
+    assert_eq!(clear, probe(&["əˈlɑ", "--seg", "l", "--set", "tbX=2.6"]));
+}
+
+#[test]
+fn set_names_what_it_cannot_do() {
+    for args in [vec!["əˈlɑ", "--seg", "l", "--set", "tongue=1"], vec!["əˈlɑ", "--seg", "l", "--set", "tbX"]] {
+        let out = run(&[&["probe"], &args[..]].concat());
+        assert!(!out.status.success(), "{args:?}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains("--set"), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+}
+
+/// The velum opens early in the vowel before an English coda nasal (phase 1): by its middle the port is
+/// open, where it used to open in the last fifth. Before /d/ it stays shut. (Beddor et al. 2013.)
+#[test]
+fn the_velum_is_open_in_the_middle_of_a_vowel_before_a_coda_nasal() {
+    let port = |ipa: &str, seg: &str, at: &str| f(&probe(&[ipa, "--seg", seg, "--at", at])["probes"][0]["velumPortCm2"]);
+    assert!(port("ˈbɛnt", "ɛ", "0.5") > 0.15, "/ɛ/ before /nt/ at its middle: {} cm2 (0 before)", port("ˈbɛnt", "ɛ", "0.5"));
+    assert!(port("ˈbɛnt", "ɛ", "0.1") < 0.05, "and shut at its start");
+    assert!(port("ˈbɛd", "ɛ", "0.5") < 0.01, "not before /d/");
+}
+
+/// English /ɹ/ has the palatal constriction and the lip rounding of the MRI studies (phase 1): its F3 is at or
+/// under 1900 Hz in /əˈɹɑ/ (Espy-Wilson 1992) and the oral constriction is in Alwan et al. 1997's 0.25-0.7 cm2.
+/// Before (ea1e935): F3 2059 Hz, a constriction of 1.1 cm2.
+#[test]
+fn an_english_r_has_a_low_f3_and_a_constriction_in_the_measured_range() {
+    let p = one("əˈɹɑ", "ɹ");
+    let f = formants(&p);
+    assert!(f[2] <= 1900.0, "/ɹ/ F3 {} Hz, wanted 1900 or under (was 2059)", f[2]);
+    assert!(f[2] - f[1] < 600.0, "F3 stays near F2 ({} and {} Hz)", f[1], f[2]);
+    // the narrowest section in the palatal part of the mouth (the lips and the glottis are narrower than a vowel's)
+    let om: Vec<f64> = p["area"]["oralMin"].as_array().unwrap().iter().map(self::f).collect();
+    let palatal = om[6..13].iter().cloned().fold(f64::MAX, f64::min);
+    assert!((0.25..=0.7).contains(&palatal), "the palatal constriction is {palatal:.2} cm2, Alwan et al. measured 0.25-0.7");
+}
+
+/// English /æ/ is the Canadian one (phase 1): the TSP speakers' F2 1441 Hz (men) in running speech, a steady target of 1455.
+/// Before (ea1e935): 1706 Hz steady.
+#[test]
+fn an_english_ae_is_further_back_than_the_american_one() {
+    let steady = formants(&one("ˈæ", "æ"));
+    assert!((1400.0..=1530.0).contains(&steady[1]), "steady /æ/ F2 {} Hz, wanted about 1455 (1706 before)", steady[1]);
+    assert!((620.0..=700.0).contains(&steady[0]), "steady /æ/ F1 {} Hz, wanted about 663", steady[0]);
+}
+
+/// English /u/ is the Canadian one (phase 1): fronted, to the TSP speakers' F2 (men 1555 Hz in running
+/// speech; the steady target is 1468). Before (ea1e935): 1040 Hz steady.
+#[test]
+fn an_english_u_is_fronted() {
+    let steady = formants(&one("ˈu", "u"));
+    assert!((1400.0..=1560.0).contains(&steady[1]), "steady /u/ F2 {} Hz, wanted about 1468", steady[1]);
+    assert!((300.0..=380.0).contains(&steady[0]), "steady /u/ F1 {} Hz, wanted about 320", steady[0]);
+}
+
+/// English /l/ is dark in every position (phase 1): the male /l/'s F2 is within 15 % of Lehiste's
+/// 1050 Hz in an onset and under 900 Hz in a coda (about 755), whatever vowel it sits next to.
+/// Before (ea1e935): onset 1610 Hz, coda 1399 Hz.
+#[test]
+fn an_english_l_is_dark_in_every_vowel_context() {
+    for ipa in ["əˈlɑ", "əˈlæ", "ˈli", "ˈlu"] {
+        let f2 = formants(&one(ipa, "l"))[1];
+        assert!((892.0..=1208.0).contains(&f2), "onset /l/ in {ipa}: F2 {f2} Hz, wanted 1050 ± 15 %");
+    }
+    for ipa in ["əˈɑɫ", "ˈɪɫ", "ˈiɫ", "ˈuɫ"] {
+        let f2 = formants(&one(ipa, "ɫ"))[1];
+        assert!(f2 < 900.0, "coda ɫ in {ipa}: F2 {f2} Hz, wanted under 900");
+    }
+}
