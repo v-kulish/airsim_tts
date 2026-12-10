@@ -424,10 +424,10 @@ fn trill_open(closed: &ArticPatch) -> ArticPatch {
 /// velum port area (cm²) of a nasalized vowel, and the ramps of its lowering and raising (s)
 const NASAL_VOWEL_PORT: f64 = 0.3;
 /// How much of the vowel before an English coda nasal the velum is open for (the share of its span), at
-/// `NASAL_VOWEL_PORT`: American English vowels are "typically produced with some degree of velum
-/// lowering when followed by a nasal consonant", "especially extensive when the vowel and nasal are
-/// tautosyllabic", for many speakers "throughout the entire vowel" (Beddor et al. 2013, J. Acoust.
-/// Soc. Am. 133, citing Krakow 1999, Cohn 1990, Beddor 2009). The speaker whose tokens made their
+/// `NASAL_VOWEL_PORT`: American English vowels usually have some velum lowering before a nasal
+/// consonant, most extensively when the vowel and the nasal share a syllable, and for many speakers
+/// through the whole vowel (Beddor et al. 2013, J. Acoust. Soc. Am. 133, citing Krakow 1999, Cohn
+/// 1990, Beddor 2009). The speaker whose tokens made their
 /// stimuli had nasalization over 80 % of the vowel in the early condition (101 of 128 ms before /nt/,
 /// 137 of 173 ms before /nd/, Table I) and 40 % in the late one. 0.6, the middle, is an assumption: they
 /// give two points, not a distribution, and no velum measure of the TSP speakers exists. Before this the

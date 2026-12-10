@@ -3017,9 +3017,7 @@ The fork's English target is Canadian English, the accent of the TSP speakers; B
 Before this, the velum opened for the last 20 ms of a vowel: in /bɛnt/ the port read 0.00 cm² at 10, 30, 50 and 70 % of the vowel and 0.31 cm² at 90 %.
 
 - **Source** (read directly, `out/papers/beddor2013/`, not committed): Beddor, McGowan, Boland, Coetzee & Brasher 2013 (J. Acoust. Soc.
-  Am. 133, 1-17). Vowels in American English "are typically produced with some degree of velum lowering when followed by a nasal consonant",
-  "especially extensive when the vowel and nasal are tautosyllabic" (Krakow 1999), and for many speakers extend "throughout the
-  entire vowel" (Cohn 1990, Beddor 2009). Their stimuli, cut from a Michigan man's natural CVNC tokens, have nasalization over 80 % of the vowel in
+  Am. 133, 1-17). American English vowels usually have some velum lowering before a nasal consonant, most extensively when vowel and nasal share a syllable (Krakow 1999), and for many speakers the nasalization runs through the whole vowel (Cohn 1990, Beddor 2009). Their stimuli, cut from a Michigan man's natural CVNC tokens, have nasalization over 80 % of the vowel in
   the early condition (Table I: 101 of 128 ms before /nt/, 137 of 173 ms before /nd/) and 40 % in the late one (51 of 130, 75 of 175 ms). It is a perception study:
   these are two points, not a production distribution, and no velum measure of the TSP speakers exists.
 - **The change.** `plan_timed`, English speech, a nasal that does not precede a vowel (a coda) after a vowel: a second velum gesture over the
@@ -3088,10 +3086,9 @@ Whisper read /l/ for /ɹ/ after experiment 1 ("of a well" → "of the world"), w
 Still open: the sublingual space (F3's other cause, Phase 2) and the pharyngeal constriction; whether the speakers' /ɹ/ level (-1.4) wants the constriction at 0.47.
 
 - **Addendum, 2026-12-10: the F1 source.** The owner allowed two more PDFs (`out/papers/espy1992/`, `espy2000/`, not committed); read in full. Espy-Wilson, Boyce, Jackson, Narayanan & Alwan 2000
-  (J. Acoust. Soc. Am. 108, 343) give "the range of actual values reported in the literature (across sex, syllabic vs consonantal prosodic position, etc.)" for American English /ɹ/:
-  **F1 about 250-550 Hz, F2 900-1500 Hz, F3 1300-1950 Hz** (from Delattre & Freeman 1968, Lehiste 1962, Zawadzki & Kuehn 1980, Nolan 1983, Espy-Wilson 1992, Westbury et al. 1999). Ours, male
+  (J. Acoust. Soc. Am. 108, 343) summarise the range of /ɹ/ formants reported in the literature across sex and syllabic or consonantal position: **F1 about 250-550 Hz, F2 900-1500 Hz, F3 1300-1950 Hz** (from Delattre & Freeman 1968, Lehiste 1962, Zawadzki & Kuehn 1980, Nolan 1983, Espy-Wilson 1992, Westbury et al. 1999). Ours, male
   in `əˈɹɑ`: **439 / 1489 / 1896 Hz**: inside all three (F2 at the top of its range). The 355 Hz of the first sweep would also have been inside F1's, but its constriction (0.02 cm²) was not
-  in Alwan et al.'s, which is why it was refused. Their pattern is "an F1-F2 pattern similar to that of a canonical central, rounded vowel, together with a very low F3", with F3 approaching or merging with F2 (ours: 407 Hz apart).
+  in Alwan et al.'s, which is why it was refused. Their pattern is F1 and F2 like a central rounded vowel's with a very low F3 that approaches, or merges with, F2 (ours: 407 Hz apart).
   Their MRI area functions, run through a tube model without the sublingual space, give F3 1884-2168 Hz: too high, "in the very high portion of the reported range", which is the paper's case for
   the sublingual cavity (Phase 2's row). So F3 1896 Hz without it is the supralingual shape's own, and the sublingual cavity should be able to lower it further, which is the headroom Phase 2 starts from.
 
